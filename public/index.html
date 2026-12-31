@@ -5,159 +5,156 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ca$hLine — Picks du jour</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0d1117; color: #e6edf3; }
-  .top { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-  .logo { width: 40px; height: 40px; border-radius: 10px; background: #1f6feb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; }
-  .brand { flex: 1; }
-  .brand .t { font-size: 20px; font-weight: bold; letter-spacing: 2px; }
-  .brand .t span { color: #4493f8; }
-  .chip { background: #21262d; border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: bold; }
-  .sports { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .sport { background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer; }
-  .sport.on { background: #1f6feb; color: #fff; border-color: #1f6feb; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-  .h { font-size: 16px; font-weight: bold; margin: 0 0 8px 0; }
-  .desc { font-size: 12px; color: #8b949e; margin: 0 0 12px 0; }
-  .game { border: 1px solid #30363d; border-radius: 10px; margin-bottom: 8px; }
-  .ghead { padding: 12px; cursor: pointer; }
-  .ghead:hover { background: #21262d; }
-  .gtime { font-size: 11px; color: #8b949e; }
-  .gname { font-size: 14px; font-weight: bold; margin: 2px 0; }
-  .reco { font-size: 11px; color: #3fb950; }
-  .body2 { border-top: 1px solid #30363d; padding: 12px; display: none; }
-  .body2.show { display: block; }
-  .bet { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #30363d; border-radius: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-  .bet .l { flex: 1; min-width: 130px; font-size: 13px; }
-  .cote { font-size: 14px; font-weight: bold; }
-  .btn { background: #1f6feb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: bold; cursor: pointer; }
-  .btn.sec { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
-  .btn:disabled { opacity: 0.4; }
-  .verdict { border-radius: 10px; padding: 12px 14px; margin: 10px 0; font-size: 13px; line-height: 1.6; border: 2px solid #30363d; }
-  .verdict.bon { border-color: #3fb950; }
-  .verdict.risq { border-color: #4493f8; }
-  .verdict.mauv { border-color: #f85149; }
-  .vt { font-weight: bold; font-size: 14px; display: block; margin-bottom: 6px; }
-  .bon .vt { color: #3fb950; } .risq .vt { color: #4493f8; } .mauv .vt { color: #f85149; }
-  .vleg { padding: 7px 0; border-bottom: 1px dashed #30363d; font-size: 12px; }
-  .vleg .who { font-weight: bold; color: #e6edf3; }
-  .vleg .why { color: #8b949e; }
-  .slip { background: #161b22; border: 2px solid #1f6feb; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-  input { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px; padding: 10px; font-size: 15px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
-  .total { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; font-weight: bold; }
-  .ok { color: #3fb950; } .bad { color: #f85149; }
-  .wbox { flex: 1; min-width: 90px; background: #21262d; border-radius: 8px; padding: 10px; }
-  .wbox .n { font-size: 10px; color: #8b949e; }
-  .wbox .v { font-size: 17px; font-weight: bold; }
-  .jrow { padding: 6px 0; border-bottom: 1px solid #30363d; font-size: 12px; }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .tab { background: #21262d; color: #8b949e; border: 1px solid #30363d; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
-  .tab.on { background: #1f6feb; color: #fff; }
-  .multip { border: 2px solid #3fb950; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-  .nbox { flex: 1; min-width: 85px; background: #21262d; border-radius: 8px; padding: 7px 10px; }
-  .nbox .n { font-size: 10px; color: #8b949e; } .nbox .v { font-size: 15px; font-weight: bold; }
-  .foot { font-size: 11px; color: #8b949e; text-align: center; margin-top: 16px; line-height: 1.6; }
+body{font-family:system-ui,sans-serif;margin:0;padding:14px;background:#0d1117;color:#e6edf3}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:10px;background:#1f6feb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.brand{flex:1}.brand .t{font-size:19px;font-weight:bold;letter-spacing:2px}
+.chip{background:#21262d;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:bold}
+.lbl{font-size:11px;color:#8b949e;margin:10px 0 6px 0;font-weight:bold}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:bold;cursor:pointer}
+.tab.on{background:#1f6feb;color:#fff;border-color:#1f6feb}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px;margin-bottom:12px}
+.h{font-size:15px;font-weight:bold;margin:0 0 2px 0}.desc{font-size:12px;color:#8b949e;margin:0 0 10px 0}
+.game{border:1px solid #30363d;border-radius:10px;margin-bottom:8px}
+.ghead{padding:11px;cursor:pointer}.ghead:hover{background:#21262d}
+.gtime{font-size:11px;color:#8b949e}.gname{font-size:14px;font-weight:bold;margin:2px 0}
+.ligne{font-size:11px;color:#8b949e}
+.reco{font-size:11px;color:#3fb950}
+.body2{border-top:1px solid #30363d;padding:10px;display:none}.body2.show{display:block}
+.bet{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #30363d;border-radius:8px;margin-bottom:6px;flex-wrap:wrap;cursor:pointer}
+.bet:hover{background:#21262d}
+.bet.reco{border-color:#3fb950}
+.bet .l{flex:1;min-width:120px;font-size:13px}
+.cote{font-size:14px;font-weight:bold}
+.tag{font-size:10px;padding:2px 7px;border-radius:999px;background:#21262d;color:#8b949e}
+.tag.vert{color:#3fb950}.tag.rouge{color:#f85149}.tag.jaune{color:#4493f8}
+.slip{background:#161b22;border:2px solid #1f6feb;border-radius:14px;padding:14px;margin-bottom:14px}
+.verdict{border-radius:10px;padding:12px;margin:10px 0;font-size:13px;line-height:1.6;border:2px solid #30363d}
+.vt{font-weight:bold;font-size:14px;display:block;margin-bottom:6px}
+.bon{border-color:#3fb950}.bon .vt{color:#3fb950}
+.risq{border-color:#4493f8}.risq .vt{color:#4493f8}
+.mauv{border-color:#f85149}.mauv .vt{color:#f85149}
+.vleg{padding:6px 0;border-bottom:1px dashed #30363d;font-size:12px}
+.vleg .who{font-weight:bold}.vleg .why{color:#8b949e}
+input,textarea{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:9px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.total{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;font-weight:bold}
+.ok{color:#3fb950}.bad{color:#f85149}
+.wbox{flex:1;min-width:85px;background:#21262d;border-radius:8px;padding:9px}
+.wbox .n{font-size:10px;color:#8b949e}.wbox .v{font-size:16px;font-weight:bold}
+.jrow{padding:6px 0;border-bottom:1px solid #30363d;font-size:12px}
+.btn{background:#1f6feb;color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:13px;font-weight:bold;cursor:pointer}
+.btn.sec{background:#21262d;color:#e6edf3;border:1px solid #30363d}
+.btn:disabled{opacity:.4}
+.foot{font-size:11px;color:#8b949e;text-align:center;margin-top:14px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="logo">C$</div>
-  <div class="brand"><div class="t">CA$HLINE</div><div class="desc" style="margin:0">L'avantage en direct · picks justifiés</div></div>
-  <div class="chip" id="chip">Solde : 0,00 $</div>
+<div class="logo">C$</div>
+<div class="brand"><div class="t">CA$HLINE</div><div class="desc" style="margin:0">Une seule source de vérité : le serveur</div></div>
+<div class="chip" id="chip">Solde : 0,00 $</div>
 </div>
 
 <div class="slip">
-  <div class="h">🎫 Ticket de pari <span id="slipType" style="font-size:11px;color:#8b949e"></span></div>
-  <div id="slipLegs" style="font-size:12px;color:#8b949e">Clique une cote ci-dessous.</div>
-  <div id="verdictZone"></div>
-  <div class="total" id="slipOdds" style="display:none"></div>
-  <div class="row"><input id="stake" type="number" min="1" placeholder="Mise" style="width:110px">
-  <button class="btn" id="btnPlace" onclick="placer()" disabled>Placer le pari</button>
-  <button class="btn sec" onclick="viderSlip()">Vider</button></div>
-  <div class="total" id="slipRetour" style="display:none"></div>
-  <div id="slipMsg" style="font-size:12px"></div>
+<div class="h">🎫 Ticket <span id="slipType" style="font-size:11px;color:#8b949e"></span></div>
+<div id="slipLegs" style="font-size:12px;color:#8b949e">Clique une cote ci-dessous.</div>
+<div id="verdictZone"></div>
+<div class="total" id="slipOdds" style="display:none"></div>
+<div class="row"><input id="stake" type="number" min="1" placeholder="Mise" style="width:100px">
+<button class="btn" id="btnPlace" onclick="placer()" disabled>Placer</button>
+<button class="btn sec" onclick="slip=[];majSlip()">Vider</button></div>
+<div class="total" id="slipRetour" style="display:none"></div>
+<div id="slipMsg" style="font-size:12px"></div>
 </div>
 
-<div class="card"><div class="h">📡 Le bot publie les picks sur Telegram automatiquement</div>
-<div class="desc">Ton canal reçoit les picks du jour — pis ton serveur répond aux abonnés qui écrivent au bot. Cette page, c'est ton tableau de bord personnel.</div>
-<div id="picksApi" style="font-size:12px;color:#8b949e">Chargement des picks du serveur...</div></div>
-
+<div class="lbl">Sports</div>
+<div class="tabs" id="tabsSports"></div>
 <div id="zone"></div>
 
 <div class="card">
-  <div class="h">💼 Mon compte</div>
-  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
-    <div class="wbox"><div class="n">Solde</div><div class="v" id="wSolde">0,00 $</div></div>
-    <div class="wbox"><div class="n">Gains</div><div class="v" id="wGains">0,00 $</div></div>
-    <div class="wbox"><div class="n">Paris réglés</div><div class="v" id="wParis">0</div></div>
-  </div>
-  <div class="row"><input id="dep" type="number" min="1" placeholder="Dépôt fictif" style="width:130px">
-  <button class="btn sec" onclick="deposer()">Déposer</button>
-  <button class="btn sec" onclick="regler()">Régler les résultats</button></div>
-  <div id="outC" style="font-size:13px"></div>
-  <div id="listeAttente" style="font-size:12px;color:#8b949e;margin-top:8px"></div>
-  <div class="row" style="margin-top:10px">
-  <button class="btn sec" onclick="exporter()">Exporter ma sauvegarde</button>
-  <button class="btn sec" onclick="restaurer()">Restaurer</button></div>
-  <textarea id="sauv" style="width:100%;min-height:60px;background:#0d1117;color:#8b949e;border:1px solid #30363d;border-radius:8px;font-size:11px" placeholder="Ta sauvegarde JSON"></textarea>
+<div class="h">💼 Mon compte</div>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+<div class="wbox"><div class="n">Solde</div><div class="v" id="wSolde">0,00 $</div></div>
+<div class="wbox"><div class="n">Gains</div><div class="v" id="wGains">0,00 $</div></div>
+<div class="wbox"><div class="n">Paris</div><div class="v" id="wParis">0</div></div>
+</div>
+<div class="row"><input id="dep" type="number" min="1" placeholder="Dépôt fictif" style="width:120px">
+<button class="btn sec" onclick="deposer()">Déposer</button>
+<button class="btn sec" onclick="regler()">Régler les matchs</button></div>
+<div id="outC" style="font-size:13px"></div>
+<div id="listeAttente" style="font-size:12px;color:#8b949e;margin-top:8px"></div>
+<div class="row" style="margin-top:10px">
+<button class="btn" onclick="publierCanal()">📢 Publier les picks sur Telegram</button>
+<button class="btn sec" onclick="exporter()">Exporter</button>
+<button class="btn sec" onclick="restaurer()">Restaurer</button></div>
+<textarea id="sauv" style="width:100%;min-height:55px;font-size:11px" placeholder="Sauvegarde JSON"></textarea>
 </div>
 
-<p class="foot">Ca$hLine bêta · 18+ · argent fictif — mises réelles sur ton bookmaker · Aucun pick n'est garanti · 1-866-338-3363</p>
+<p class="foot">Ca$hLine bêta · 18+ · argent fictif · Aucun pick n'est garanti · 1-866-338-3363</p>
 
 <script>
-const API = ""; // même serveur
-let GAMES = [], BLESSURES = [];
-let slip = [], sportActif = "Tous";
+let GAMES = [];
+let slip = [];
+let vue = "Tous";
 let S = JSON.parse(localStorage.getItem("cashlineData") || "null") || { solde:0, gains:0, journal:[], attente:[] };
 function save(){ localStorage.setItem("cashlineData", JSON.stringify(S)); }
 const fmt = n => n.toFixed(2).replace(".", ",") + " $";
+function fc(c){ return (c && typeof c === "number") ? c.toFixed(2) : "?"; }
+
+// UNE SEULE SOURCE DE VÉRITÉ : tout vient du serveur, même logique partout
+function recoDuMatch(g) {
+  const bons = g.paris.filter(p => p.q === "bon");
+  if (!bons.length) return null;
+  return bons.filter(p => p.cote).sort((a, b) => a.cote - b.cote)[0] || bons[0];
+}
 
 async function charger() {
   try {
-    const r = await fetch(API + "/api/games"); const d = await r.json();
-    GAMES = d.map(g => ({ ...g,
-      v: Object.fromEntries(g.paris.map(p => [p.key2, { q:p.q, t:p.t, label:p.label }])) }));
-    // reconstruit le verdict par index de pari
-    GAMES = d.map((g, gi) => ({ sport:g.sport, heure:g.heure, match:g.match, injNiveau:g.injNiveau,
-      paris: g.paris.map((p, pi) => ({ key:"G"+gi+"-"+pi, label:p.label, cote:p.cote, q:p.q, t:p.t })) }));
-    const b = await (await fetch(API + "/api/blessures")).json();
-    BLESSURES = b;
+    const r = await fetch("/api/games");
+    GAMES = await r.json();
   } catch(e) {
-    GAMES = []; BLESSURES = ["⚠️ Serveur en réveil — réessaie dans 30 secondes"];
+    document.getElementById("zone").innerHTML = '<div class="card">⏳ Le serveur se réveille — attends 30 secondes pis rafraîchis la page.</div>';
+    return;
   }
-  rendreZone(); rendreBless(); rendrePicks();
+  tabs(); rendreZone();
 }
 
-function rendrePicks() {
-  document.getElementById("picksApi").innerHTML =
-    "<b>Picks actuels du canal :</b><br>" + GAMES.filter(g => g.paris.some(p => p.q === "bon"))
-    .map(g => "• " + g.match + " → " + g.paris.find(p => p.q === "bon").label + " (" + g.paris.find(p => p.q === "bon").cote.toFixed(2) + ")").join("<br>") +
-    "<br><br>🏥 " + BLESSURES.join("<br>🏥 ");
+function tabs() {
+  const sports = ["Tous", ...new Set(GAMES.map(g => g.sport))];
+  document.getElementById("tabsSports").innerHTML = sports.map(s =>
+    '<button class="tab' + (s === vue ? ' on' : '') + '" onclick="vue=\'' + s + '\';rendreZone()">' + s + '</button>').join("");
 }
 
 function rendreZone() {
-  const sports = ["Tous", ...new Set(GAMES.map(g => g.sport))];
-  document.getElementById("zone").innerHTML =
-    '<div class="tabs">' + sports.map(s => '<button class="tab' + (s === sportActif ? ' on' : '') + '" onclick="setSport(\'' + s + '\')">' + s + '</button>').join("") + '</div>' +
-    GAMES.filter(g => sportActif === "Tous" || g.sport === sportActif).map((g, gi) => {
-      const reco = g.paris.find(p => p.q === "bon");
-      return '<div class="game"><div class="ghead" onclick="toggleGame(' + gi + ')">' +
+  tabs();
+  document.getElementById("zone").innerHTML = GAMES
+    .filter(g => vue === "Tous" || g.sport === vue)
+    .map((g, gi) => {
+      const reco = recoDuMatch(g);
+      return '<div class="game"><div class="ghead" onclick="tog(' + gi + ')">' +
         '<div class="gtime">' + g.heure + ' · ' + g.sport + (g.injNiveau >= 2 ? ' · ⚠️ blessure star' : '') + '</div>' +
         '<div class="gname">' + g.match + '</div>' +
-        (reco ? '<div class="reco">Le bot préfère : ' + reco.label + ' (' + reco.cote.toFixed(2) + ')</div>' : '') + '</div>' +
-        '<div class="body2" id="g' + gi + '">' + g.paris.map(p =>
-          '<div class="bet"><span class="l">' + p.label + '</span><span class="cote">' + p.cote.toFixed(2) + '</span>' +
-          '<button class="btn sec" onclick="ajouter(' + gi + ',' + g.paris.indexOf(p) + ')">Pariyer</button></div>').join("") + '</div></div>';
-    }).join("");
+        (g.ligne ? '<div class="ligne">Ligne : ' + g.ligne + (g.total ? ' · total ' + g.total : '') + '</div>' : '') +
+        (reco ? '<div class="reco">Le bot préfère : ' + reco.label + ' (' + fc(reco.cote) + ')</div>' : '') + '</div>' +
+        '<div class="body2" id="g' + gi + '">' + g.paris.map(p => {
+          const estReco = reco && p === reco;
+          const tagCl = p.q === "bon" ? "vert" : p.q === "mauv" ? "rouge" : "jaune";
+          const tagTxt = p.q === "bon" ? "bon pari" : p.q === "mauv" ? "déconseillé" : "risqué";
+          return '<div class="bet' + (estReco ? ' reco' : '') + '" onclick="ajouter(' + gi + ',' + g.paris.indexOf(p) + ')">' +
+            '<span class="l">' + p.label + (estReco ? ' <span class="tag vert">recommandé</span>' : ' <span class="tag ' + tagCl + '">' + tagTxt + '</span>') + '</span>' +
+            '<span class="cote">' + fc(p.cote) + '</span></div>';
+        }).join("") + '</div></div>';
+    }).join("") || '<div class="card">Aucun match aujourd\'hui pour ce sport.</div>';
 }
-function setSport(s) { sportActif = s; rendreZone(); }
-function toggleGame(i) { document.getElementById("g" + i).classList.toggle("show"); }
-function rendreBless() {}
+function tog(i) { document.getElementById("g" + i).classList.toggle("show"); }
 
 function ajouter(gi, pi) {
   const g = GAMES[gi], p = g.paris[pi];
-  if (slip.find(s => s.key === p.key)) slip = slip.filter(s => s.key !== p.key);
-  else slip.push({ key: p.key, label: g.match + " — " + p.label, cote: p.cote, verdict: { q: p.q, t: p.t } });
+  const key = "G" + gi + "-" + pi;
+  if (slip.find(s => s.key === key)) slip = slip.filter(s => s.key !== key);
+  else slip.push({ key, label: g.match + " — " + p.label, cote: p.cote, verdict: { q: p.q, t: p.t }, match: g.match });
   majSlip();
 }
 
@@ -171,30 +168,35 @@ function majSlip() {
     return;
   }
   document.getElementById("slipLegs").innerHTML = slip.map((s, i) =>
-    '<div class="jrow">' + s.label + ' — <b>' + s.cote.toFixed(2) + '</b> <a href="#" onclick="retirer(' + i + ');return false" style="color:#f85149">retirer</a></div>').join("");
-  const c = slip.reduce((a, b) => a * b.cote, 1);
+    '<div class="jrow">' + s.label + ' — <b>' + fc(s.cote) + '</b> <a href="#" onclick="slip.splice(' + i + ',1);majSlip();return false" style="color:#f85149">retirer</a></div>').join("");
+  const c = slip.reduce((a, b) => a * (b.cote || 1), 1);
   document.getElementById("slipOdds").style.display = "flex";
-  document.getElementById("slipOdds").innerHTML = "<span>" + (slip.length > 1 ? "Cote combinée (" + slip.length + ")" : "Cote") + "</span><span>" + c.toFixed(2) + "</span>";
+  document.getElementById("slipOdds").innerHTML = "<span>" + (slip.length > 1 ? "Cote combinée (" + slip.length + ")" : "Cote") + "</span><span>" + fc(c) + "</span>";
   document.getElementById("slipType").textContent = slip.length > 1 ? "· Combiné" : "· Simple";
   const mise = Number(document.getElementById("stake").value) || 0;
   document.getElementById("slipRetour").style.display = "flex";
   document.getElementById("slipRetour").innerHTML = "<span>Retour potentiel</span><span>" + fmt(mise * c) + "</span>";
+
+  // Le verdict de TA sélection — chaque jambe avec SA raison, jamais mélangée
   const ordre = { mauv:3, risq:2, bon:1 };
-  const pire = slip.slice().sort((a, b) => ordre[b.verdict.q] - ordre[a.verdict.q])[0].verdict;
+  const pire = slip.slice().sort((a, b) => (ordre[b.verdict.q] || 2) - (ordre[a.verdict.q] || 2))[0].verdict;
   let titre, cl;
   if (pire.q === "mauv") { titre = "❌ MAUVAIS PARI — le vérificateur déconseille"; cl = "mauv"; }
   else if (pire.q === "risq") { titre = "⚠️ PARI RISQUÉ — mise réduite (1-2%)"; cl = "risq"; }
   else { titre = "✅ BON PARI — le vérificateur approuve"; cl = "bon"; }
-  const exp = slip.map(s => '<div class="vleg"><span class="who">' + s.label + ' · ' + s.cote.toFixed(2) + '</span><br><span class="why">' + s.verdict.t + '</span></div>').join("");
-  const proba = slip.length > 1 ? "Probabilité que TOUT passe : <b>" + (slip.reduce((a, b) => a / b.cote, 1) * 100).toFixed(1) + '%</b><br>' : "";
+  const exp = slip.map(s => {
+    const g = GAMES.find(x => x.match === s.match);
+    const reco = g ? recoDuMatch(g) : null;
+    const oppose = reco && reco.label !== s.label.split(" — ").pop();
+    return '<div class="vleg"><span class="who">' + s.label + ' · ' + fc(s.cote) + '</span><br><span class="why">' + s.verdict.t + '</span>' +
+      (oppose ? '<br><span class="why" style="color:#3fb950">📌 La reco du bot sur ce match : ' + reco.label + ' (' + fc(reco.cote) + ')</span>' : '') + '</div>';
+  }).join("");
   const ms = S.solde > 0 ? fmt(S.solde * (pire.q === "bon" ? 0.02 : 0.01)) : "0,00 $";
   vz.innerHTML = '<div class="verdict ' + cl + '"><span class="vt">' + titre + '</span>' + exp +
-    '<div style="border-top:1px dashed #30363d;margin-top:6px;padding-top:6px">' + proba + 'Mise suggérée : <b>' + ms + '</b> (max ' + fmt(S.solde * 0.05) + ')</div></div>';
+    '<div style="border-top:1px dashed #30363d;margin-top:6px;padding-top:6px">' + (slip.length > 1 ? "Probabilité que TOUT passe : <b>" + (slip.reduce((a, b) => a / (b.cote || 1), 1) * 100).toFixed(1) + "%</b><br>" : "") + 'Mise suggérée : <b>' + ms + '</b> (max ' + fmt(S.solde * 0.05) + ')</div></div>';
   document.getElementById("btnPlace").disabled = false;
 }
 document.getElementById("stake").addEventListener("input", majSlip);
-function retirer(i) { slip.splice(i, 1); majSlip(); }
-function viderSlip() { slip = []; majSlip(); }
 
 function majWallet() {
   document.getElementById("wSolde").textContent = fmt(S.solde);
@@ -217,12 +219,12 @@ function placer() {
   if (!slip.length || !mise || mise <= 0) { out.innerHTML = '<div class="verdict mauv">Mise invalide.</div>'; return; }
   if (mise > S.solde) { out.innerHTML = '<div class="verdict mauv">Solde insuffisant.</div>'; return; }
   if (mise > S.solde * 0.05) { out.innerHTML = '<div class="verdict mauv">Refusé : maximum 5% du solde par pari.</div>'; return; }
-  const cote = slip.reduce((a, b) => a * b.cote, 1);
+  const cote = slip.reduce((a, b) => a * (b.cote || 1), 1);
   const label = slip.length > 1 ? "Combiné " + slip.length + " jambes" : slip[0].label;
   S.solde -= mise;
   S.attente.unshift({ label, mise, cote, quand: new Date().toLocaleString() });
   save();
-  out.innerHTML = '<div class="verdict bon"><span class="vt">Pari placé — en attente de résultat</span>' + label + ' · ' + fmt(mise) + ' @ ' + cote.toFixed(2) + '</div>';
+  out.innerHTML = '<div class="verdict bon"><span class="vt">Pari placé — en attente de résultat</span>' + label + ' · ' + fmt(mise) + ' @ ' + fc(cote) + '</div>';
   slip = []; majSlip(); majWallet(); majAttente();
   document.getElementById("stake").value = "";
 }
@@ -243,8 +245,14 @@ function regler() {
 }
 function majAttente() {
   document.getElementById("listeAttente").innerHTML = S.attente.length
-    ? "En attente : " + S.attente.map(a => a.label.slice(0, 30) + " (" + fmt(a.mise) + " @ " + a.cote.toFixed(2) + ")").join(" · ")
+    ? "En attente : " + S.attente.map(a => a.label.slice(0, 28) + " (" + fmt(a.mise) + " @ " + fc(a.cote) + ")").join(" · ")
     : "Aucun pari en attente.";
+}
+async function publierCanal() {
+  document.getElementById("outC").innerHTML = "Envoi au canal...";
+  try { const r = await fetch("/api/envoyer", { method: "POST" }); await r.json();
+    document.getElementById("outC").innerHTML = '<span class="ok">Picks publiés dans ton canal Telegram !</span>';
+  } catch(e) { document.getElementById("outC").innerHTML = '<span class="bad">Serveur endormi — attends 30 secondes pis réessaie.</span>'; }
 }
 function exporter() { document.getElementById("sauv").value = JSON.stringify(S); }
 function restaurer() {
@@ -254,6 +262,7 @@ function restaurer() {
     document.getElementById("outC").innerHTML = '<span class="ok">Sauvegarde restaurée.</span>';
   } catch(e) { document.getElementById("outC").innerHTML = '<span class="bad">Sauvegarde invalide.</span>'; }
 }
+
 majWallet(); majAttente(); majSlip(); charger();
 </script>
 </body>
