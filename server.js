@@ -15,30 +15,58 @@ const GAMES = [
   { sport:"Basketball", heure:"22h", match:"Houston vs Golden State", paris:[
     { label:"Houston gagne", cote:1.35, q:"bon", t:"Impact de blessure majeur : Curry OUT change tout l'équilibre de l'équipe. Houston devient net favori sur cette ligne." } ] },
   { sport:"Hockey", heure:"16h", match:"Washington vs NY Islanders", paris:[
-    { label:"Washington gagne", cote:1.74, q:"bon", t:"4 victoires de suite, alignement complet, pis un retour de 4 buts hier soir comme preuve de caractère. La forme parle." } ] },
+    { label:"Washington gagne", cote:1.74, q:"bon", t:"4 victoires de suite, alignement complet, et un retour de 4 buts hier soir comme preuve de caractère. La forme parle." } ] },
   { sport:"Hockey", heure:"19h30", match:"Edmonton vs Boston", paris:[
     { label:"Edmonton gagne", cote:1.74, q:"bon", t:"McDavid sur une séquence de 18 matchs avec au moins un point — 12 victoires en 14 matchs. L'étoile la plus chaude de la ligue." } ] },
   { sport:"Football", heure:"13h", match:"Bears vs Lions", paris:[
     { label:"Bears gagnent", cote:1.62, q:"bon", t:"Le plus petit écart de la semaine 17 : match de division à enjeu, à domicile. Sur le moneyline, l'avantage du terrain pèse." } ] },
   { sport:"Soccer", heure:"14h30", match:"Man United vs Sunderland", top:true, paris:[
-    { label:"Man United gagne", cote:1.53, q:"bon", t:"Le pick le plus fiable du board : favori clair à domicile (−163), deux clean sheets de suite, pis une obligation de résultat pour la course au titre. La cote paie un favori solide — exactement ce qu'on cherche en pari sûr." },
+    { label:"Man United gagne", cote:1.53, q:"bon", t:"Le pick le plus fiable du board : favori clair à domicile (−163), deux clean sheets de suite, et une obligation de résultat pour la course au titre. La cote paie un favori solide — exactement ce qu'on cherche en pari sûr." },
     { label:"Sunderland gagne", cote:5.25, q:"mauv", t:"Extérieur contre une équipe qui doit gagner — le marché ne laisse aucune valeur ici." } ] },
   { sport:"Soccer", heure:"19h30", match:"Fulham vs Arsenal", paris:[
-    { label:"Arsenal gagne", cote:1.57, q:"bon", t:"Le leader chez un adversaire coté 6,75 : l'écart de niveau sur le marché dit tout. Arsenal contrôle la possession pis défend mieux que tout le monde." } ] }
+    { label:"Arsenal gagne", cote:1.57, q:"bon", t:"Le leader chez un adversaire coté 6,75 : l'écart de niveau sur le marché dit tout. Arsenal contrôle la possession et défend mieux que tout le monde." } ] }
 ];
 
+// ===== LES PROPS =====
+const PROPS = [
+  { joueur:"Derik Queen (NOP)", prop:"3,5 rebonds ou plus", cote:1.26, t:"10/10 dans ses 10 derniers matchs — a dépassé cette ligne CHAQUE fois. 94,1% cette saison." },
+  { joueur:"Matas Buzelis (CHI)", prop:"9,5 points ou plus", cote:1.26, t:"10/10 récents, 87,5% cette saison." },
+  { joueur:"Amon-Ra St. Brown (DET)", prop:"5,5 réceptions", cote:1.79, t:"9/10 récents, 81,8% cette saison. Cible nº1, et Chicago défend mal les receveurs intérieurs." },
+  { joueur:"Bukayo Saka", prop:"1 tir au but ou plus", cote:1.42, t:"9/10 récents, 85,7% cette saison. Arsenal domine la possession — Saka va tirer." }
+];
+
+// ===== LES ACTUALITÉS =====
 const NEWS = [
-  { s:"🏀 BLESSURE", n:"Curry OUT (genou, day-to-day) — n'a pas voyagé avec l'équipe. Kerr se montre encourageant : retour proche, pas des semaines.", i:"Conséquence directe : Houston devient net favori ce soir." },
+  { s:"🏀 BLESSURE", n:"Curry OUT (genou, day-to-day) — n'a pas voyagé avec l'équipe. Kerr se montre encourageant : retour proche.", i:"Conséquence directe : Houston devient net favori ce soir." },
   { s:"🏀 BLESSURE", n:"Cunningham et Collins OUT pour Detroit — la ligne a bougé de −9,5 à −8,5.", i:"Le pari sûr sur Detroit tient malgré l'absence." },
   { s:"🏀 MOUVEMENT D'ARGENT", n:"Chicago : 11% des billets mais 62% de l'argent réel — les sharp misent contre le public.", i:"C'est le genre d'écart qui précède une surprise." },
-  { s:"🏈 BLESSURE", n:"McCarthy OUT (main) — le total du match des Giants monté à 53,5 points.", i:"L'Over devient plus attractif selon les simulations." },
   { s:"⚽ RÉSULTATS D'HIER", n:"Man United 2-0 Sunderland · Fulham 1-2 Arsenal · Ipswich 0-4 Chelsea · Aston Villa 2-5 Liverpool.", i:"La Premier League a été la ligue la plus prévisible : 4/4 pour nos favoris." },
-  { s:"🏒 RÉSULTATS D'HIER", n:"Oilers 4-1 Bruins (série de McDavid : 18 matchs) · Capitals 4-2 Islanders (retour de 4 buts).", i:"La forme de Washington pis d'Edmonton confirmée." },
+  { s:"🏒 RÉSULTATS D'HIER", n:"Oilers 4-1 Bruins (série de McDavid : 18 matchs) · Capitals 4-2 Islanders (retour de 4 buts).", i:"La forme de Washington et d'Edmonton confirmée." },
   { s:"🏀 RÉSULTAT D'HIER", n:"Boston 115-100 Chicago — 13e victoire de suite, mois de décembre parfait.", i:"La dynamique de Boston reste la plus forte du basketball." }
+];
+
+// ===== LES MULTIS DU CLUB =====
+const MULTIS = [
+  { nom:"Multi sécurisé — les 3 plus solides", note:"Le multi le plus prudent du club : trois favoris en pleine forme. ~22% que tout passe — c'est la réalité des multis, même les sûrs.",
+    legs:["Man United gagne","Washington gagne","Edmonton gagne"] },
+  { nom:"Multi soccer — la ligue la plus prévisible", note:"Manchester United et Arsenal : la Premier League a fait 4/4 hier. ~42% que tout passe — le meilleur ratio du club.",
+    legs:["Man United gagne","Arsenal gagne"] },
+  { nom:"Multi props — les stats les plus fiables", note:"Queen 10/10, St. Brown 9/10, Saka 9/10 : les trois meilleures stats de joueurs du jour. ~31% que tout passe.",
+    legs:["Derik Queen","Amon-Ra St. Brown","Bukayo Saka"] },
+  { nom:"Multi risqué — le rêve à grosse cote", note:"Trois underdogs : ~2% de chances, cote ~44x. Le billet de loterie du club — pour le fun, mise minimale.",
+    legs:["Chicago gagne","Golden State gagne","Lions gagnent"] }
 ];
 
 // ===== LES OUTILS =====
 let dernierCatalogue = [];
+
+function legParLabel(rech) {
+  for (const g of GAMES) for (const p of g.paris)
+    if (p.label === rech) return { label: g.match + " — " + p.label, cote: p.cote };
+  for (const p of PROPS)
+    if (p.prop.includes(rech) || p.joueur.includes(rech)) return { label: p.joueur + " — " + p.prop, cote: p.cote };
+  return null;
+}
 
 function catalogueComplet() {
   let t = "📋 CATALOGUE COMPLET — TOUS LES PARIS DU JOUR\n";
@@ -53,7 +81,7 @@ function catalogueComplet() {
       t += n + ". " + p.label + " — " + p.cote.toFixed(2) + (p.q === "bon" ? " ✅" : p.q === "risq" ? " ⚠️" : " ❌") + "\n";
     });
   });
-  t += "\n✅ bon · ⚠️ risqué · ❌ déconseillé\nPis toi, tu choisis : écris cl: 2 5 9 pour publier tes numéros dans le canal.";
+  t += "\n✅ bon · ⚠️ risqué · ❌ déconseillé\nÉcris cl: 2 5 9 pour publier tes numéros dans le canal.";
   return t;
 }
 
@@ -68,7 +96,7 @@ function formatSelection(legs) {
     "\n\n💼 2% du bankroll par pari, max 5%.\nAucun pick garanti. 18+";
 }
 
-// LE MESSAGE DU JOUR : bien séparé, avec les mots du métier
+// ===== LE MESSAGE DU JOUR =====
 function formatPicks() {
   const top = GAMES.flatMap(g => g.paris).find(p => p.top);
   const sur = GAMES.flatMap(g => g.paris).filter(p => p.q === "bon" && !p.top);
@@ -84,6 +112,16 @@ function formatPicks() {
 
   t += "⚠️ RISKY BET — POUR LES CHASSEURS DE VALUE\n━━━━━━━━━━━━━\n";
   risq.forEach((p, i) => t += (i + 1) + ". " + p.label + " — cote " + p.cote.toFixed(2) + "\n📖 " + p.t + "\n💰 Mise : 1% du bankroll MAXIMUM\n\n");
+
+  t += "🎲 MULTIS DU CLUB — PRÊTS À JOUER\n━━━━━━━━━━━━━\n";
+  MULTIS.forEach(m => {
+    const legs = m.legs.map(l => legParLabel(l)).filter(Boolean);
+    if (legs.length < 2) return;
+    const cote = legs.reduce((a, b) => a * b.cote, 1);
+    const prob = legs.reduce((a, b) => a / b.cote, 1) * 100;
+    t += "🎲 " + m.nom + "\n" + legs.map(l => "• " + l.label + " (" + l.cote.toFixed(2) + ")").join("\n") +
+      "\n➡️ Cote combinée : " + cote.toFixed(2) + " · " + prob.toFixed(1) + "% que tout passe · 10 $ misés = " + (10 * cote).toFixed(2) + " $\n" + m.note + "\n\n";
+  });
 
   t += "📰 ACTUALITÉS QUI COMPTENT\n━━━━━━━━━━━━━\n";
   NEWS.forEach(n => t += n.s + " — " + n.n + "\n→ " + n.i + "\n\n");
@@ -106,7 +144,9 @@ function verdictPour(texte) {
 
 // ===== L'API =====
 app.get("/api/games", (req, res) => res.json(GAMES));
+app.get("/api/props", (req, res) => res.json(PROPS));
 app.get("/api/news", (req, res) => res.json(NEWS));
+app.get("/api/multis", (req, res) => res.json(MULTIS));
 app.get("/api/catalogue", (req, res) => res.json(dernierCatalogue));
 app.post("/api/envoyer", async (req, res) => {
   await bot.sendMessage(process.env.CANAL, formatPicks());
