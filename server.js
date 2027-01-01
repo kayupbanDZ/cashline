@@ -30,27 +30,27 @@ const PROPS = [
   { joueur:"Derik Queen (NOP)", prop:"3,5 rebonds ou plus", cote:1.26, t:"10/10 dans ses 10 derniers matchs — a dépassé cette ligne CHAQUE fois. 94,1% cette saison." },
   { joueur:"Matas Buzelis (CHI)", prop:"9,5 points ou plus", cote:1.26, t:"10/10 récents, 87,5% cette saison." },
   { joueur:"Derrick White (BOS)", prop:"9,5 points ou plus", cote:1.25, t:"10/10 récents, 77,4% cette saison. Boston en feu." },
-  { joueur:"Amon-Ra St. Brown (DET)", prop:"5,5 réceptions", cote:1.79, t:"9/10 récents, 81,8% cette saison. Cible nº1." },
-  { joueur:"Bukayo Saka", prop:"1 tir au but ou plus", cote:1.42, t:"9/10 récents, 85,7% cette saison." }
+  { joueur:"Amon-Ra St. Brown (DET)", prop:"5,5 réceptions", cote:1.79, t:"9/10 récents, 81,8% cette saison. Cible nº1, Chicago défend mal les receveurs intérieurs." },
+  { joueur:"Bukayo Saka", prop:"1 tir au but ou plus", cote:1.42, t:"9/10 récents, 85,7% cette saison. Arsenal domine la possession — Saka va tirer." }
 ];
 
 const NEWS = [
-  { s:"🏀 BLESSURE", n:"Curry OUT (genou, day-to-day) — n'a pas voyagé. Kerr : retour proche.", i:"Houston devient net favori ce soir." },
-  { s:"🏀 MOUVEMENT D'ARGENT", n:"Chicago : 11% des billets mais 62% de l'argent réel.", i:"Le genre d'écart qui précède une surprise." },
-  { s:"⚽ RÉSULTATS D'HIER", n:"Man United 2-0 · Arsenal 2-1 · Chelsea 4-0 · Liverpool 5-2 — 4/4.", i:"La ligue la plus prévisible." },
-  { s:"🏒 RÉSULTATS D'HIER", n:"Oilers 4-1 Bruins · Capitals 4-2 Islanders.", i:"Formes confirmées." }
+  { s:"🏀 BLESSURE", n:"Curry OUT (genou, day-to-day) — n'a pas voyagé. Kerr : retour proche, pas des semaines.", i:"Houston devient net favori ce soir." },
+  { s:"🏀 MOUVEMENT D'ARGENT", n:"Chicago : 11% des billets mais 62% de l'argent réel — les sharp contre le public.", i:"Le genre d'écart qui précède une surprise." },
+  { s:"⚽ RÉSULTATS D'HIER", n:"Man United 2-0 · Arsenal 2-1 · Chelsea 4-0 · Liverpool 5-2 — 4/4 pour nos favoris.", i:"La ligue la plus prévisible." },
+  { s:"🏒 RÉSULTATS D'HIER", n:"Oilers 4-1 Bruins · Capitals 4-2 Islanders (retour de 4 buts).", i:"Formes confirmées." }
 ];
 
 const SOCIAL = [
-  { s:"𝕏 Twitter/X", n:"Anthony Slater : Curry officiellement OUT — IRM sans gravité.", i:"La source première, avant les sites officiels." },
-  { s:"🎤 Interview", n:"Steve Kerr : « On est encouragés — ce n'est pas long terme. »", i:"Un entraîneur qui minimise = absence courte." },
-  { s:"📱 Instagram", n:"Podziemski dévoile le message de Curry au vestiaire — moral au beau fixe.", i:"Une équipe qui croit, pas une qui panique." }
+  { s:"𝕏 Twitter/X", n:"Anthony Slater (insider) : Curry officiellement OUT — IRM sans gravité.", i:"La source première, avant les sites officiels." },
+  { s:"🎤 Interview", n:"Steve Kerr : « On est encouragés — ce n'est pas long terme. »", i:"Un entraîneur qui minimise = absence courte = cotes qui remontent." },
+  { s:"📱 Instagram", n:"Podziemski dévoile le message de Curry au vestiaire — moral au beau fixe.", i:"Une équipe qui croit, pas une qui panique." },
+  { s:"📺 YouTube", n:"Conférences de presse : les alignements de départ confirmés.", i:"Les compositions validées." }
 ];
 
 // ===== LES OUTILS =====
 function fc(cote) { return (cote && typeof cote === "number") ? cote.toFixed(2) : "?"; }
 
-// L'étiquette du jour : Aujourd'hui / Demain / le nom du jour
 function etiqueteJour(dateEv) {
   const aujourdhui = new Date();
   const d = new Date(dateEv);
@@ -60,11 +60,43 @@ function etiqueteJour(dateEv) {
   return d.toLocaleDateString("fr-CA", { weekday: "long" });
 }
 
-function verdictAuto(cote) {
+// LE VERDICT RICHE — avec les vraies données du marché
+function verdictRiche(cote, equipe, domicile, ligne, total, bilanEq, bilanAdv) {
   const prob = Math.round(100 / cote);
-  if (cote <= 1.6) return { q:"bon", t:"Le marché voit un favori clair (cote " + cote.toFixed(2) + " — environ " + prob + "% implicite). Cote courte = risque faible. Mise : 2% du bankroll." };
-  if (cote <= 3.0) return { q:"risq", t:"Match équilibré selon le marché (cote " + cote.toFixed(2) + " — environ " + prob + "% implicite). Mise réduite de 1%." };
-  return { q:"mauv", t:"Underdog au marché (cote " + cote.toFixed(2) + " — environ " + prob + "% implicite). Réservé aux chasseurs de value." };
+  const m = [];
+  if (cote <= 1.6) m.push("Le marché voit un favori clair : cote " + cote.toFixed(2) + " = environ " + prob + "% de probabilité implicite.");
+  else if (cote <= 3.0) m.push("Cote de " + cote.toFixed(2) + " = environ " + prob + "% implicite : le marché voit un match serré.");
+  else m.push("Underdog au marché : cote " + cote.toFixed(2) + " = environ " + prob + "% implicite.");
+
+  if (domicile) m.push("Avantage du terrain" + (bilanEq ? " (bilan : " + bilanEq + ")" : "") + ".");
+  else m.push("Il joue à l'extérieur" + (bilanAdv ? " contre un adverse " + bilanAdv : "") + " — il doit surmonter le déplacement.");
+
+  if (ligne) m.push("Ligne du marché : " + ligne + (total ? " · total : " + total + " points" : "") + ".");
+
+  let q;
+  if (cote <= 1.6) { q = "bon"; m.push("✅ BON PARI — cote courte, risque faible. Mise : 2% du bankroll."); }
+  else if (cote <= 3.0) { q = "risq"; m.push("⚠️ PARI RISQUÉ — les deux côtés ont de la valeur. Mise : 1%, surveille les news d'avant-match."); }
+  else { q = "mauv"; m.push("❌ DÉCONSEILLÉ — perdant à long terme, sauf si tu vois une value que le marché ne voit pas."); }
+  return { q, t: m.join(" ") };
+}
+
+// Le verdict de secours sans cote — avec les bilans réels pis le choix intelligent
+function verdictSansCote(equipe, domicile, bilanEq, bilanAdv) {
+  const tauxOf = b => {
+    if (!b) return null;
+    const r = b.match(/(\d+)-(\d+)/);
+    return r ? (+r[1] / (+r[1] + +r[2])) : null;
+  };
+  const tEq = tauxOf(bilanEq), tAdv = tauxOf(bilanAdv);
+  const m = [];
+  if (domicile) m.push(equipe + " reçoit à domicile");
+  else m.push(equipe + " joue à l'extérieur");
+  if (tEq !== null && tAdv !== null) {
+    if (tEq > tAdv) m.push("— son bilan (" + bilanEq + ") domine celui de l'adversaire (" + bilanAdv + ") : le bot penche pour cette équipe sur les données de saison.");
+    else m.push("— attention : son bilan (" + bilanEq + ") est plus faible que celui de l'adversaire (" + bilanAdv + "). Le bot préfère l'adversaire sur ce match.");
+  } else if (bilanEq) m.push("(bilan de saison : " + bilanEq + ")");
+  m.push("La cote n'est pas encore publiée chez les bookmakers : vérifie sur ton bookmaker avant de miser. Mise prudente : 1-2%.");
+  return { q: "risq", t: m.join(" ") };
 }
 
 async function chargerMatchs() {
@@ -103,8 +135,13 @@ async function chargerMatchs() {
   return games;
 }
 
+// Le cache de cotes : les crédits gratuits durent l'année
+let derniereRecupCotes = 0;
+let cotesEnCache = {};
+
 async function chargerCotes() {
   if (!ODDS_KEY) return {};
+  if (Date.now() - derniereRecupCotes < 6 * 60 * 60 * 1000) return cotesEnCache;
   const cotes = {};
   for (const l of LIGUES) {
     try {
@@ -112,14 +149,38 @@ async function chargerCotes() {
       if (!r.ok) continue;
       const d = await r.json();
       (d || []).forEach(ev => {
-        const bk = (ev.bookmakers || []).find(b => b.key === "draftkings") || (ev.bookmakers || [])[0];
-        const mk = bk && (bk.markets || []).find(m => m.key === "h2h");
-        if (mk) mk.outcomes.forEach(o => { cotes[o.name.toLowerCase()] = o.price; });
+        (ev.bookmakers || []).forEach(bk => {
+          const mk = (bk.markets || []).find(x => x.key === "h2h");
+          if (mk) mk.outcomes.forEach(o => {
+            cotes[o.name.toLowerCase()] = o.price;
+            const mots = o.name.toLowerCase().split(" ");
+            cotes[mots[mots.length - 1]] = o.price;   // clé par le mot distinctif : "clippers", "raptors"...
+          });
+        });
       });
     } catch(e) { console.log("Odds " + l.sport + " indisponible :", e.message); }
   }
+  derniereRecupCotes = Date.now();
+  cotesEnCache = cotes;
   return cotes;
 }
+
+// LE CHOIX DU BOT : tranché, un seul par match
+function choixDuMatch(g) {
+  const nonNul = g.paris.filter(p => p.label !== "Match nul");
+  const bons = nonNul.filter(p => p.q === "bon" && p.cote);
+  if (bons.length) return bons.sort((a, b) => a.cote - b.cote)[0];
+  const tauxOf = p => {
+    if (!p.bilanEq) return -1;
+    const m = p.bilanEq.match(/(\d+)-(\d+)/);
+    return m ? (+m[1] / (+m[1] + +m[2])) : -1;
+  };
+  const tries = nonNul.slice().sort((a, b) => tauxOf(b) - tauxOf(a));
+  return tries[0] || nonNul[0];
+}
+
+// ===== LA MISE À JOUR AUTOMATIQUE INTELLIGENTE =====
+let empreintePrecedente = "";
 
 async function rafraichirTout() {
   try {
@@ -130,34 +191,35 @@ async function rafraichirTout() {
     if (nouveaux.length) GAMES = nouveaux;
     const cotes = await chargerCotes();
     GAMES.forEach(g => g.paris.forEach(p => {
-      if (p.label === "Match nul") { p.q = "risq"; p.t = "Le nul : toujours imprévisible. Mise réduite si tu la joues."; return; }
-      const nom = p.equipe.toLowerCase();
-      const c = cotes[nom];
-      if (c) { p.cote = c; const v = verdictAuto(c); p.q = v.q; p.t = v.t; }
-      else { p.q = p.q || "risq"; p.t = p.t || ((p.domicile ? p.equipe + " reçoit à domicile" : p.equipe + " joue à l'extérieur") + (p.bilanEq ? " — bilan : " + p.bilanEq : "") + ". Cote pas encore publiée : vérifie chez ton bookmaker. Mise prudente : 1-2%."); }
+      if (p.label === "Match nul") { p.q = "risq"; p.t = "Le nul : toujours imprévisible au soccer. Mise réduite si tu la joues."; return; }
+      const dernierMot = p.equipe.toLowerCase().split(" ").pop();
+      const c = cotes[dernierMot] || cotes[p.equipe.toLowerCase()];
+      if (c) { p.cote = c; const v = verdictRiche(c, p.equipe, p.domicile, g.ligne, g.total, p.bilanEq, p.bilanAdv); p.q = v.q; p.t = v.t; }
+      else { p.cote = p.cote || null; const v = verdictSansCote(p.equipe, p.domicile, p.bilanEq, p.bilanAdv); p.q = p.q || v.q; p.t = v.t; }
     }));
     genererMultis();
     console.log("✅ Données à jour : " + GAMES.length + " matchs · " + new Date().toLocaleTimeString("fr-CA"));
 
+    // 🧠 L'ANNONCE INTELLIGENTE : seulement les vrais changements, jamais la nuit
     if (!premiere) {
       const changements = [];
       const avantMap = new Map(avant.map(x => [x.match, x.cotes]));
       GAMES.forEach(g => {
         if (!avantMap.has(g.match)) changements.push("🆕 Nouveau match : " + g.match + " (" + g.jour + " " + g.heure + ")");
         else {
-          const anciennesCotes = avantMap.get(g.match);
+          const anciennes = avantMap.get(g.match);
           g.paris.forEach((p, i) => {
-            const ancienne = anciennesCotes[i];
-            if (ancienne && p.cote && Math.abs(p.cote - ancienne) / ancienne > 0.05) {
-              changements.push("📈 Cote bougée : " + g.match + " — " + p.label + " : " + fc(ancienne) + " → " + fc(p.cote));
+            const anc = anciennes[i];
+            if (anc && p.cote && Math.abs(p.cote - anc) / anc > 0.05) {
+              changements.push("📈 Cote bougée : " + g.match + " — " + p.label + " : " + fc(anc) + " → " + fc(p.cote));
             }
           });
         }
       });
       avant.forEach(x => { if (!GAMES.some(g => g.match === x.match)) changements.push("🗑️ Match terminé : " + x.match); });
 
-      const heure = new Date().getHours();
-      if (changements.length && heure >= 10 && heure <= 22) {
+      const h = new Date().getHours();
+      if (changements.length && h >= 10 && h <= 22) {
         sendLong(CANAL_VIP, "⚡ MISE À JOUR EN DIRECT — " + new Date().toLocaleTimeString("fr-CA") + "\n\n" +
           changements.slice(0, 10).join("\n") + "\n\nÉcris 'picks' au bot pour l'analyse complète.");
       }
@@ -165,14 +227,13 @@ async function rafraichirTout() {
     empreintePrecedente = Date.now().toString();
   } catch(e) { console.log("Erreur mise à jour :", e.message); }
 }
-let empreintePrecedente = "";
 
 function genererMultis() {
-  const bons = GAMES.flatMap(g => g.paris.filter(p => p.q === "bon" && p.cote).map(p => ({ ...p, match: g.match, jour: g.jour })));
+  const bons = GAMES.flatMap(g => g.paris.filter(p => p.q === "bon" && p.cote).map(p => ({ ...p, match: g.match })));
   const mauvais = GAMES.flatMap(g => g.paris.filter(p => p.q === "mauv" && p.cote).map(p => ({ ...p, match: g.match })));
   bons.sort((a, b) => a.cote - b.cote);
   const m = [];
-  if (bons.length >= 2) m.push({ nom:"Multi sécurisé — les favoris les plus solides", note:"Les favoris les plus clairs du marché.",
+  if (bons.length >= 2) m.push({ nom:"Multi sécurisé — les favoris les plus solides", note:"Les favoris les plus clairs du marché aujourd'hui.",
     legs: bons.slice(0, Math.min(3, bons.length)).map(p => ({ label: p.match + " — " + p.label, cote: p.cote })) });
   if (mauvais.length >= 2) m.push({ nom:"Multi risqué — le rêve à grosse cote", note:"Le billet de loterie du jour — mise minimale.",
     legs: mauvais.slice(0, Math.min(3, mauvais.length)).map(p => ({ label: p.match + " — " + p.label, cote: p.cote })) });
@@ -193,12 +254,6 @@ async function sendLong(chatId, texte) {
     try { await bot.sendMessage(chatId, morceau); } catch(e) { console.log("Erreur envoi:", e.message); }
     reste = reste.slice(morceau.length).trim();
   }
-}
-
-function choixDuMatch(g) {
-  const nonNul = g.paris.filter(p => p.label !== "Match nul");
-  const bons = nonNul.filter(p => p.q === "bon");
-  return bons.sort((a, b) => (a.cote||9) - (b.cote||9))[0] || nonNul.filter(p => p.cote).sort((a, b) => a.cote - b.cote)[0] || nonNul[0];
 }
 
 function catalogueComplet() {
@@ -228,13 +283,13 @@ function formatSelection(legs) {
     "\n\n💼 2% du bankroll par pari, max 5%.\nAucun pick garanti. 18+";
 }
 
-// ===== LE MESSAGE : AUJOURD'HUI D'ABORD, PIS LA SEMAINE APRÈS =====
+// ===== LE MESSAGE VIP : AUJOURD'HUI PIS LA SEMAINE, UN CHOIX PAR MATCH =====
 function formatPicks() {
   const aujourdhui = GAMES.filter(g => g.jour === "Aujourd'hui");
   const aVenir = GAMES.filter(g => g.jour !== "Aujourd'hui");
 
   let t = "💰👑 CA$HLINE VIP — LES CHOIX DU BOT 💰👑\n📅 " + new Date().toLocaleDateString("fr-CA") + "\n";
-  t += "📊 Données en direct · mise à jour chaque heure\n\n";
+  t += "📊 Données en direct · mise à jour automatique chaque heure\n\n";
 
   t += "🎯 LES MATCHS D'AUJOURD'HUI — PARIABLES MAINTENANT\n━━━━━━━━━━━━━\n";
   if (aujourdhui.length) {
@@ -244,24 +299,22 @@ function formatPicks() {
       t += tag + " " + g.match + " (" + g.heure + ")\n→ LE BOT CHOISIT : " + c.label + " — cote " + fc(c.cote) + "\n📖 " + c.t + "\n💰 Mise : " + (c.q === "bon" ? "2%" : "1%") + " du bankroll\n\n";
     });
   } else {
-    t += "Aucun match aujourd'hui dans les ligues couvertes — les gros slates arrivent en fin de semaine.\n\n";
+    t += "Aucun match aujourd'hui dans les ligues couvertes — les grosses planches arrivent en fin de semaine.\n\n";
   }
 
   t += "📅 CETTE SEMAINE — POUR TON PLANNING\n━━━━━━━━━━━━━\n";
   if (aVenir.length) {
-    let jourAffiche = "";
+    let j = "";
     aVenir.forEach(g => {
-      if (g.jour !== jourAffiche) { jourAffiche = g.jour; t += "\n📌 " + jourAffiche.toUpperCase() + " :\n"; }
+      if (g.jour !== j) { j = g.jour; t += "\n📌 " + j.toUpperCase() + " :\n"; }
       const c = choixDuMatch(g);
       t += "• " + g.match + " (" + g.heure + ") → le bot penche : " + c.label + " (" + fc(c.cote) + ")\n";
     });
-    t += "\n⚠️ Les picks des matchs à venir seront confirmés le matin même — la forme pis les blessures peuvent changer d'ici là.\n\n";
-  } else {
-    t += "Rien de planifié pour les prochains jours dans les données actuelles.\n\n";
+    t += "\n⚠️ Ces picks seront confirmés le matin même — la forme pis les blessures changent d'ici là.\n\n";
   }
 
-  t += "🎯 PLAYER PROPS\n━━━━━━━━━━━━━\n";
-  PROPS.forEach(p => t += "• " + p.joueur + " — " + p.prop + " (" + fc(p.cote) + ")\n📖 " + p.t + "\n\n");
+  t += "🎯 PLAYER PROPS — LES STATS DE JOUEURS\n━━━━━━━━━━━━━\n";
+  PROPS.forEach((p, i) => t += (i + 1) + ". " + p.joueur + " — " + p.prop + " — cote " + fc(p.cote) + "\n📖 " + p.t + "\n💰 Mise : 1-2% du bankroll\n\n");
 
   t += "🎲 MULTIS DU CLUB\n━━━━━━━━━━━━━\n";
   MULTIS.forEach(m => {
@@ -272,7 +325,7 @@ function formatPicks() {
       "\n➡️ Cote : " + fc(cote) + " · " + prob.toFixed(1) + "% que tout passe\n" + m.note + "\n\n";
   });
 
-  t += "📰 ACTUALITÉS\n━━━━━━━━━━━━━\n";
+  t += "📰 ACTUALITÉS QUI COMPTENT\n━━━━━━━━━━━━━\n";
   NEWS.forEach(n => t += n.s + " — " + n.n + "\n→ " + n.i + "\n\n");
 
   t += "📱 LA VEILLÉ SOCIALE\n━━━━━━━━━━━━━\n";
@@ -284,11 +337,11 @@ function formatPicks() {
 
 function formatTeaser() {
   const aujourdhui = GAMES.filter(g => g.jour === "Aujourd'hui");
-  const meilleur = aujourdhui.map(g => ({ g, c: choixDuMatch(g) })).filter(x => x.c.q === "bon")[0]
-    || GAMES.map(g => ({ g, c: choixDuMatch(g) })).filter(x => x.c.q === "bon")[0];
+  const meilleur = (aujourdhui.length ? aujourdhui : GAMES)
+    .map(g => ({ g, c: choixDuMatch(g) })).filter(x => x.c.q === "bon")[0];
   let t = "💰 CA$HLINE — LE PICK DU JOUR (APERÇU) 💰\n📅 " + new Date().toLocaleDateString("fr-CA") + "\n\n";
-  if (meilleur) t += "🏆 " + meilleur.g.match + " (" + meilleur.g.jour + ") → le bot choisit : " + meilleur.c.label + " — cote " + fc(meilleur.c.cote) + "\n\n";
-  t += "👑 Les MEMBRES VIP reçoivent TOUS les choix du bot :\n• Un choix tranché pour CHAQUE match\n• Les player props\n• Les multis du club calculés\n• Les alertes blessures en temps réel\n• Le bilan du soir 22h30\n\n📩 Pour rejoindre le VIP : écris au bot.\n\nAucun pick n'est garanti. 18+ · Misez responsable.";
+  if (meilleur) t += "🏆 " + meilleur.g.match + " (" + meilleur.g.jour + ") → le bot choisit : " + meilleur.c.label + " — cote " + fc(meilleur.c.cote) + "\n📖 " + meilleur.c.t + "\n\n";
+  t += "👑 Les MEMBRES VIP reçoivent TOUS les choix du bot :\n• Un choix tranché pour CHAQUE match\n• Les player props (rebonds, réceptions, tirs)\n• Les multis du club calculés\n• Les alertes blessures en temps réel\n• Le bilan du soir 22h30\n\n📩 Pour rejoindre le VIP : écris au bot.\n\nAucun pick n'est garanti. 18+ · Misez responsable.";
   return t;
 }
 
@@ -296,6 +349,15 @@ function formatBilanAuto() {
   const total = STATS.gagnes + STATS.perdus;
   const taux = total ? Math.round(STATS.gagnes / total * 100) : 0;
   return "🌙 CA$HLINE — C'EST TOUT POUR AUJOURD'HUI\n━━━━━━━━━━━━━\n\n📈 Bilan du club : ✅ " + STATS.gagnes + " · ❌ " + STATS.perdus + " · 🎯 " + taux + "%\n\n💪 Demain 9h : nouvelle analyse automatique.\n💼 2% par pari · jamais 5%+\n\nMerci d'être dans le club 💰\n18+ · Misez responsable";
+}
+
+function signalCollecte(avance, retard, tempsEcoule, tempsTotal) {
+  const diff = avance - retard, pct = tempsEcoule / tempsTotal;
+  if (diff <= 0) return "GARDE — tu perds ou c'est égal; collecter récupère un peu au lieu de rien.";
+  if (pct >= 0.75 && diff >= 1) return "RETIRE MAINTENANT ✅ — 75% du match écoulé, avance de " + diff + ". Verrouille le gain.";
+  if (pct >= 0.6 && diff >= 2) return "RETIRE MAINTENANT ✅ — avance de " + diff + " à " + Math.round(pct*100) + "%. Attendre expose au retour (leçon Capitals : 4 buts en 3e période).";
+  if (pct < 0.5) return "GARDE — trop tôt (" + Math.round(pct*100) + "% du match). Mener tôt ne veut rien dire.";
+  return "GARDE — avance de " + diff + " à " + Math.round(pct*100) + "% pas assez confortable. Surveille les 15 prochaines minutes.";
 }
 
 function verdictPour(texte) {
@@ -327,6 +389,7 @@ app.post("/api/envoyer", async (req, res) => {
 
 // ===== LES AUTOMATISMES =====
 cron.schedule("0 9 * * *", async () => {
+  console.log("⏰ Routine du matin");
   await rafraichirTout();
   await sendLong(CANAL_VIP, formatPicks());
   await sendLong(CANAL, formatTeaser());
@@ -348,40 +411,33 @@ bot.on("message", (msg) => {
     const t = msg.text;
 
     if (t.toLowerCase() === "/start") {
-      bot.sendMessage(msg.chat.id, "💰 Bienvenue au CA$HLINE\n\nChaque jour 9h : les matchs du jour PIS la planche de la semaine.\n\n💼 2% par pari · jamais 5%+\nÉcris 'picks' pour les choix. 18+");
+      bot.sendMessage(msg.chat.id, "💰 Bienvenue au CA$HLINE — L'avantage en direct\n\n🏆 Les matchs du jour PIS la planche de la semaine, à 9h\n✅ Un choix tranché par match, expliqué\n🎯 Player props\n🚨 Alertes blessures temps réel\n🌙 Bilan du soir 22h30\n\n💼 2% par pari · jamais 5%+\nÉcris 'picks' pour les choix. 18+");
       return;
     }
 
     if (t.toLowerCase().startsWith("#gagne")) {
       STATS.gagnes++; STATS.historique.unshift({ date: new Date().toLocaleDateString("fr-CA"), r: "gagné" }); sauverStats();
       const tot = STATS.gagnes + STATS.perdus;
-      bot.sendMessage(msg.chat.id, "✅ Bilan : " + STATS.gagnes + "-" + STATS.perdus + " (" + Math.round(STATS.gagnes/tot*100) + "%)");
+      bot.sendMessage(msg.chat.id, "✅ Enregistré ! Bilan : " + STATS.gagnes + "-" + STATS.perdus + " (" + Math.round(STATS.gagnes/tot*100) + "%)");
     } else if (t.toLowerCase().startsWith("#perdu")) {
       STATS.perdus++; STATS.historique.unshift({ date: new Date().toLocaleDateString("fr-CA"), r: "perdu" }); sauverStats();
       const tot = STATS.gagnes + STATS.perdus;
-      bot.sendMessage(msg.chat.id, "❌ Bilan : " + STATS.gagnes + "-" + STATS.perdus + " (" + Math.round(STATS.gagnes/tot*100) + "%)");
+      bot.sendMessage(msg.chat.id, "❌ Enregistré. Bilan : " + STATS.gagnes + "-" + STATS.perdus + " (" + Math.round(STATS.gagnes/tot*100) + "%)");
     } else if (t.toLowerCase().startsWith("#stats")) {
-      sendLong(msg.chat.id, "📊 BILAN DU CLUB\n\n✅ " + STATS.gagnes + " · ❌ " + STATS.perdus + " · 🎯 " + (STATS.gagnes + STATS.perdus ? Math.round(STATS.gagnes/(STATS.gagnes+STATS.perdus)*100) : 0) + "%");
+      sendLong(msg.chat.id, "📊 BILAN DU CLUB\n\n✅ " + STATS.gagnes + " gagnés\n❌ " + STATS.perdus + " perdus\n🎯 " + (STATS.gagnes + STATS.perdus ? Math.round(STATS.gagnes/(STATS.gagnes+STATS.perdus)*100) : 0) + "%\n\n" + STATS.historique.slice(0, 10).map(h => h.date + " : " + h.r).join("\n"));
     } else if (t.toLowerCase().startsWith("#alerte ")) {
-      sendLong(CANAL_VIP, "🚨 ALERTE VIP 🚨\n\n" + t.replace(/^#alerte /i, "").trim());
+      sendLong(CANAL_VIP, "🚨 ALERTE VIP 🚨\n\n" + t.replace(/^#alerte /i, "").trim() + "\n\n— Ca$hLine");
       bot.sendMessage(msg.chat.id, "✅ Alerte publiée dans le VIP.");
     } else if (t.toLowerCase().startsWith("#social ")) {
-      sendLong(CANAL_VIP, "📱 SIGNAL SOCIAL\n\n" + t.replace(/^#social /i, "").trim());
+      sendLong(CANAL_VIP, "📱 SIGNAL SOCIAL\n\n" + t.replace(/^#social /i, "").trim() + "\n\n— La veillé Ca$hLine");
       bot.sendMessage(msg.chat.id, "✅ Signal social publié dans le VIP.");
     } else if (t.toLowerCase().startsWith("#collecte ")) {
       const n = t.replace(/^#collecte /i, "").trim().split(/[\s-:]+/).map(Number).filter(x => !isNaN(x));
       if (n.length < 4) { bot.sendMessage(msg.chat.id, "Format: #collecte monScore adverse tempsÉcoulé tempsTotal"); return; }
-      const diff = n[0] - n[1], pct = n[2] / n[3];
-      let sig;
-      if (diff <= 0) sig = "GARDE — collecter maintenant récupère un peu au lieu de rien.";
-      else if (pct >= 0.75 && diff >= 1) sig = "RETIRE MAINTENANT ✅ — 75% du match, avance de " + diff + ". Verrouille le gain.";
-      else if (pct >= 0.6 && diff >= 2) sig = "RETIRE MAINTENANT ✅ — avance de " + diff + " à " + Math.round(pct*100) + "%. Attendre expose au retour.";
-      else if (pct < 0.5) sig = "GARDE — trop tôt (" + Math.round(pct*100) + "% du match).";
-      else sig = "GARDE — avance pas assez confortable. Surveille 15 minutes.";
-      bot.sendMessage(msg.chat.id, "📡 SIGNAL DE COLLECTE\n\n" + sig);
+      bot.sendMessage(msg.chat.id, "📡 SIGNAL DE COLLECTE\n\n" + signalCollecte(n[0], n[1], n[2], n[3]) + "\n\n💡 Copie pis envoie à ton monde.");
     } else if (t.toLowerCase().startsWith("#bilan")) {
       sendLong(CANAL_VIP, formatBilanAuto()); sendLong(CANAL, formatBilanAuto());
-      bot.sendMessage(msg.chat.id, "✅ Bilans publiés.");
+      bot.sendMessage(msg.chat.id, "✅ Bilans publiés dans les deux canaux.");
     } else if (t.toLowerCase().startsWith("#vip")) {
       sendLong(CANAL_VIP, formatPicks());
       bot.sendMessage(msg.chat.id, "✅ Les choix du bot publiés dans le VIP.");
@@ -407,7 +463,7 @@ bot.on("message", (msg) => {
     } else {
       const v = verdictPour(t);
       if (v) sendLong(msg.chat.id, v);
-      else bot.sendMessage(msg.chat.id, "💰 Ca$hLine\n\n'picks' — les choix du bot\n'#vip' — publie dans le VIP\n'#teaser' — publie l'aperçu\n'#collecte 3 1 48 60' — retire maintenant?\n'#gagne' / '#perdu' / '#stats'\n🔮 Une équipe (ex: Cavaliers) — le verdict");
+      else bot.sendMessage(msg.chat.id, "💰 Ca$hLine\n\n'picks' — les choix du bot (aujourd'hui pis la semaine)\n'#vip' — publie dans le VIP\n'#teaser' — publie l'aperçu\n'#collecte 3 1 48 60' — retire maintenant?\n'#gagne' / '#perdu' / '#stats'\n🔮 Une équipe (ex: Spurs) — le verdict");
     }
   } catch (e) { console.log("Erreur message:", e.message); }
 });
@@ -417,6 +473,6 @@ bot.on("message", (msg) => {
   await rafraichirTout();
   await sendLong(CANAL_VIP, formatPicks());
   await sendLong(CANAL, formatTeaser());
-  console.log("🤖 Ca$hLine en ligne — données en direct, matchs étiquetés par jour");
+  console.log("🤖 Ca$hLine en ligne — données en direct, matchs étiquetés, mode intelligent");
 })();
 app.listen(process.env.PORT || 3000, () => console.log("🌐 API en ligne"));
