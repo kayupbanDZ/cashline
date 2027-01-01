@@ -1,17 +1,22 @@
-function rendreZone() {
-  tabs();
-  document.getElementById("zone").innerHTML = GAMES
-    .filter(g => vue === "Tous" || g.sport === vue)
-    .map((g, gi) => {
-      const choix = g.paris.filter(p => p.q === "bon").sort((a, b) => (a.cote||9) - (b.cote||9))[0] || g.paris[0];
-      const pi = g.paris.indexOf(choix);
-      return '<div class="game"><div class="ghead" onclick="tog(' + gi + ')">' +
-        '<div class="gtime">' + g.heure + ' · ' + g.sport + '</div>' +
-        '<div class="gname">' + g.match + '</div>' +
-        '<div class="reco">✅ LE CHOIX DU BOT : ' + choix.label + ' (' + fc(choix.cote) + ')</div></div>' +
-        '<div class="body2" id="g' + gi + '">' +
-        '<div class="bet reco" onclick="ajouter(' + gi + ',' + pi + ')">' +
-        '<span class="l">Parier : ' + choix.label + '</span><span class="cote">' + fc(choix.cote) + '</span></div>' +
-        '<div style="font-size:12px;color:#8b949e;padding:6px 2px">' + choix.t + '</div></div></div>';
-    }).join("") || '<div class="card">Aucun match aujourd\'hui.</div>';
-}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ca$hLine</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#111; color:#eee; margin:0; padding:16px; }
+    .card, .game { background:#1c1c1c; border-radius:12px; padding:14px; margin-bottom:12px; }
+    .ghead { cursor:pointer; }
+    .reco { color:#4ade80; font-weight:600; margin:8px 0; }
+    .bet { background:#2a2a2a; border-radius:8px; padding:10px; margin:6px 0; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h1>Ca$hLine</h1>
+  <div id="onglets"></div>
+  <div id="zone">Chargement...</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
