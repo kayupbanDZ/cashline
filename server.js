@@ -10,9 +10,10 @@ const CANAL = process.env.CANAL;
 const CANAL_VIP = process.env.CANAL_VIP || CANAL;
 const ODDS_KEY = process.env.ODDS_API_KEY || "";
 const SITE_URL = process.env.SITE_URL || "";
+const ADMIN_ID = process.env.ADMIN_ID || "8942504326";
 
 // ===== LES DONNÉES : AUJOURD'HUI SEULEMENT =====
-let GAMES = [];   // les matchs d'aujourd'hui — rien d'autre
+let GAMES = [];
 let MULTIS = [];
 let STATS = { gagnes: 0, perdus: 0 };
 try { STATS = JSON.parse(fs.readFileSync("stats.json", "utf8")); } catch(e) {}
@@ -27,16 +28,13 @@ function slotActuel() {
          d.toLocaleTimeString("en-GB", { timeZone: "America/Toronto", hour: "2-digit" });
 }
 function dejaEnvoye() { return slotEnvoye === slotActuel(); }
-function marquerSlot() {
-  slotEnvoye = slotActuel();
-  try { fs.writeFileSync("slot.txt", slotEnvoye); } catch(e) {}
-}
+function marquerSlot() { slotEnvoye = slotActuel(); try { fs.writeFileSync("slot.txt", slotEnvoye); } catch(e) {} }
 
 const LIGUES = [
-  { sport:"Basketball", odds:"basketball_nba" },
-  { sport:"Hockey", odds:"icehockey_nhl" },
-  { sport:"Football", odds:"americanfootball_nfl" },
-  { sport:"Soccer", odds:"soccer_epl" }
+  { sport:"Basketball", espn:"basketball/nba", odds:"basketball_nba" },
+  { sport:"Hockey", espn:"icehockey/nhl", odds:"icehockey_nhl" },
+  { sport:"Football", espn:"football/nfl", odds:"americanfootball_nfl" },
+  { sport:"Soccer", espn:"soccer/epl", odds:"soccer_epl" }
 ];
 
 // Les props : tu les mets à jour chaque matin (2 minutes)
@@ -47,13 +45,11 @@ const PROPS = [
   { joueur:"Bukayo Saka", prop:"1 tir au but ou plus", cote:1.42, t:"9/10 récents, 85,7% cette saison." }
 ];
 
-// Les news : tu les mets à jour chaque matin (2 minutes)
 const NEWS = [
   { s:"🏀 BLESSURE", n:"Curry OUT (genou, day-to-day) — retour proche selon Kerr.", i:"Houston devient net favori." },
   { s:"⚽ RÉSULTATS D'HIER", n:"Man United 2-0 · Arsenal 2-1 · Chelsea 4-0 · Liverpool 5-2 — 4/4.", i:"La ligue la plus prévisible." }
 ];
 
-// La veillé sociale : ce que tu vois sur les réseaux — tu le mets à jour chaque matin
 const SOCIAL = [
   { s:"𝕏 Twitter/X", n:"Anthony Slater : Curry OUT — IRM sans gravité.", i:"La source première." },
   { s:"🎤 Interview", n:"Kerr : « On est encouragés — ce n'est pas long terme. »", i:"Absence courte = cotes qui remontent." }
@@ -62,8 +58,7 @@ const SOCIAL = [
 // ===== LES OUTILS =====
 function fc(cote) { return (cote && typeof cote === "number") ? cote.toFixed(2) : "?"; }
 
-// Le verdict automatique : la cote parle
-function verdictRiche(cote, domicile) {
+function verdictRiche(cote, domicile, absencesNous) {
   const prob = Math.round(100 / cote);
   const m = [];
   if (cote <= 1.6) m.push("Le marché voit un favori clair : cote " + cote.toFixed(2) + " = environ " + prob + "% implicite.");
@@ -74,67 +69,120 @@ function verdictRiche(cote, domicile) {
   if (cote <= 1.6) { q = "bon"; m.push("✅ BON PARI — risque faible. Mise : 2% du bankroll."); }
   else if (cote <= 3.0) { q = "risq"; m.push("⚠️ PARI RISQUÉ — mise réduite : 1%."); }
   else { q = "mauv"; m.push("❌ DÉCONSEILLÉ — perdant long terme."); }
+  if (absencesNous && absencesNous >= 2 && q === "bon") {
+    q = "risq";
+    m.push("⚠️ " + absencesNous + " absences de ce côté — confiance réduite, mise 1%.");
+  }
   return { q, t: m.join(" ") };
+}
+
+// ===== LES BLESSURES (cache 45 min) =====
+let CACHE_BLESSURES = {};
+async function blessuresDe(eventId, sportEspn) {
+  const c = CACHE_BLESSURES[eventId];
+  if (c && Date.now() - c.t < 45 * 60 * 1000) return c.data;
+  const res = {};
+  try {
+    const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + sportEspn + "/summary?event=" + eventId);
+    if (r.ok) {
+      const d = await r.json();
+      (d.injuries || []).forEach(x => {
+        const eq = x.team && x.team.displayName;
+        const nom = x.athlete && x.athlete.displayName;
+        const st = String(x.status || "?").toUpperCase();
+        if (!eq || !nom) return;
+        if (st !== "OUT" && st !== "DOUBTFUL" && st !== "QUESTIONABLE") return;
+        (res[eq] = res[eq] || []).push(nom + " (" + st + ")");
+      });
+    }
+  } catch(e) { console.log("Blessures:", e.message); }
+  CACHE_BLESSURES[eventId] = { t: Date.now(), data: res };
+  return res;
 }
 
 // ===== CHARGER LES MATCHS DU JOUR — AUJOURD'HUI SEULEMENT =====
 let derniereRecup = 0;
 let GAMES_FRAIS = null;
 
+async function chargerCotes(cle) {
+  const map = {};
+  if (!ODDS_KEY) return map;
+  try {
+    const r = await fetch("https://api.the-odds-api.com/v4/sports/" + cle + "/odds/?apiKey=" + ODDS_KEY + "&regions=us&markets=h2h&format=decimal");
+    if (!r.ok) { console.log("Odds " + cle + " : HTTP " + r.status); return map; }
+    const d = await r.json();
+    (d || []).forEach(ev => {
+      const bk = (ev.bookmakers || [])[0];
+      const ml = bk && (bk.markets || []).find(m => m.key === "h2h");
+      (ml && ml.outcomes || []).forEach(o => {
+        const k = ev.home_team + "|" + o.name;
+        if (!map[k] || o.price > map[k]) map[k] = o.price;
+      });
+    });
+  } catch(e) { console.log("Cotes " + cle + ":", e.message); }
+  return map;
+}
+
+async function chargerLigue(l) {
+  const cotes = await chargerCotes(l.odds);
+  const jour = jourLocal();
+  const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + l.espn + "/scoreboard");
+  if (!r.ok) return [];
+  const d = await r.json();
+  const out = [];
+  for (const ev of d.events || []) {
+    const comp = ev.competitions && ev.competitions[0];
+    if (!comp) continue;
+    const quand = new Date(ev.date).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+    if (quand !== jour) continue;
+    const dom = comp.competitors.find(c => c.homeAway === "home");
+    const ext = comp.competitors.find(c => c.homeAway === "away");
+    if (!dom || !ext) continue;
+    const nomDom = dom.team.displayName, nomExt = ext.team.displayName;
+    const etat = (comp.status && comp.status.type && comp.status.type.state) || "pre";
+    const bl = await blessuresDe(ev.id, l.espn);
+    const absDom = bl[nomDom] || [], absExt = bl[nomExt] || [];
+    const coteDe = nom => cotes[nomDom + "|" + nom] || null;
+    const heure = new Date(ev.date).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto" });
+    const paris = [
+      { label: nomDom + " gagne", domicile: true, cote: coteDe(nomDom), abs: absDom },
+      { label: nomExt + " gagne", domicile: false, cote: coteDe(nomExt), abs: absExt }
+    ].map(p => {
+      if (p.cote) { const v = verdictRiche(p.cote, p.domicile, p.abs.length); p.q = v.q; p.t = v.t; }
+      else { p.q = "risq"; p.t = "Cote non publiée — vérifie sur ton bookmaker. Mise prudente : 1-2%."; }
+      if (p.abs.length) p.t += " Absents : " + p.abs.join(", ") + ".";
+      return p;
+    });
+    out.push({ sport: l.sport, espn: l.espn, espnId: ev.id, etat, heure, match: nomDom + " vs " + nomExt, paris });
+  }
+  return out;
+}
+
 async function chargerDepuisBookmakers() {
   if (!ODDS_KEY) return null;
   if (Date.now() - derniereRecup < 6 * 60 * 60 * 1000 && GAMES_FRAIS) return GAMES_FRAIS;
   const games = [];
   for (const l of LIGUES) {
-    try {
-      const r = await fetch("https://api.the-odds-api.com/v4/sports/" + l.odds + "/odds/?apiKey=" + ODDS_KEY + "&regions=us&markets=h2h&format=decimal");
-      if (!r.ok) { console.log("Odds " + l.sport + " : HTTP " + r.status); continue; }
-      const d = await r.json();
-      (d || []).forEach(ev => {
-        // 🔥 LE FILTRE STRICT : AUJOURD'HUI SEULEMENT
-        const debut = new Date(ev.commence_time);
-        const finAujourdhui = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 1);
-        const debutAujourdhui = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate());
-        if (debut < debutAujourdhui || debut >= finAujourdhui) return;   // ni hier, ni demain — AUJOURD'HUI
-        const home = ev.home_team, away = ev.away_team;
-        const heure = debut.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto" });
-        const bk = (ev.bookmakers || []).find(b => b.key === "draftkings") || (ev.bookmakers || [])[0];
-        const ml = bk && (bk.markets || []).find(m => m.key === "h2h");
-        const coteOf = nom => {
-          const o = ml && ml.outcomes.find(x => x.name === nom);
-          return o ? o.price : null;
-        };
-        const paris = [
-          { label: home + " gagne", domicile: true, cote: coteOf(home) },
-          { label: away + " gagne", domicile: false, cote: coteOf(away) }
-        ].map(p => {
-          if (p.cote) { const v = verdictRiche(p.cote, p.domicile); p.q = v.q; p.t = v.t; }
-          else { p.q = "risq"; p.t = "Cote non publiée — vérifie sur ton bookmaker avant de miser. Mise prudente : 1-2%."; }
-          return p;
-        });
-        games.push({ sport: l.sport, heure, match: home + " vs " + away, paris });
-      });
-    } catch(e) { console.log("Odds " + l.sport + " indisponible :", e.message); }
+    try { games.push(...await chargerLigue(l)); } catch(e) { console.log("Ligue " + l.sport + ":", e.message); }
   }
   if (games.length) { GAMES_FRAIS = games; derniereRecup = Date.now(); }
   return GAMES_FRAIS;
 }
 
-// Le choix du bot : un seul tranché par match
 function choixDuMatch(g) {
   const bons = g.paris.filter(p => p.q === "bon" && p.cote);
   if (bons.length) return bons.sort((a, b) => a.cote - b.cote)[0];
   return g.paris.filter(p => p.cote).sort((a, b) => a.cote - b.cote)[0] || g.paris[0];
 }
 
-// ===== LA MISE À JOUR =====
 async function rafraichirTout() {
   try {
-    console.log("🔄 Mise à jour des matchs du jour...");
+    console.log("🔄 Mise à jour...");
     const frais = await chargerDepuisBookmakers();
     if (frais && frais.length) GAMES = frais;
     genererMultis();
-    console.log("✅ À jour : " + GAMES.length + " matchs d'aujourd'hui · " + new Date().toLocaleTimeString("fr-CA"));
+    enregistrerSuivi();
+    console.log("✅ À jour : " + GAMES.length + " matchs · " + new Date().toLocaleTimeString("fr-CA"));
   } catch(e) { console.log("Erreur mise à jour :", e.message); }
 }
 
@@ -152,7 +200,93 @@ function genererMultis() {
   MULTIS = m;
 }
 
-// L'envoi en morceaux — jamais trop long pour Telegram
+// ===== LE SUIVI EN DIRECT =====
+const SUIVI = {};        // espnId -> { pick, cote, cote2, dernier, types, vus }
+let ALERTES_ENVOYEES = 0;
+
+function enregistrerSuivi() {
+  GAMES.forEach(g => {
+    if (!g.espnId) return;
+    if (SUIVI[g.espnId]) return;
+    const c = choixDuMatch(g);
+    SUIVI[g.espnId] = { pick: c.label, q: c.q, dernier: 0, types: [], vus: [] };
+  });
+}
+
+async function alertes(g, s, texte, type) {
+  if (s.types.includes(type)) return;
+  s.types.push(type);
+  s.dernier = Date.now();
+  ALERTES_ENVOYEES++;
+  const msg = texte + "\n\n💰 CA$HLINE — suivi en direct\n18+ · Misez responsable";
+  await sendLong(CANAL_VIP, msg);
+  await sendLong(ADMIN_ID, msg);
+  console.log("🚨 Alerte " + type + " : " + g.match);
+}
+
+async function verifierEnDirect() {
+  const h = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "America/Toronto", hour: "2-digit" }));
+  if (h < 11 || h > 23) return;
+  const enCours = GAMES.filter(g => g.etat === "in" && g.espnId);
+  if (!enCours.length) return;
+
+  for (const ligue of [...new Set(enCours.map(g => g.espn))]) {
+    let d;
+    try {
+      const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + ligue + "/scoreboard");
+      if (!r.ok) continue;
+      d = await r.json();
+    } catch(e) { continue; }
+
+    for (const g of enCours.filter(x => x.espn === ligue)) {
+      const s = SUIVI[g.espnId];
+      if (!s) continue;
+      const ev = (d.events || []).find(e => e.id === g.espnId);
+      if (!ev) continue;
+      const comp = ev.competitions[0];
+      const etat = comp.status.type.state;
+      const periode = comp.status.period || 0;
+      const restant = Math.ceil((comp.status.displayClock ? parseInt(String(comp.status.displayClock).split(":")[0], 10) : 0) || 0);
+      const dom = comp.competitors.find(c => c.homeAway === "home");
+      const ext = comp.competitors.find(c => c.homeAway === "away");
+      const notreEstDom = s.pick.startsWith(dom.team.displayName);
+      const notre = Number((notreEstDom ? dom : ext).score || 0);
+      const leur = Number((notreEstDom ? ext : dom).score || 0);
+      const diff = notre - leur;
+      const score = (notreEstDom ? dom : ext).team.abbreviation + " " + notre + " — " + leur + " " + (notreEstDom ? ext : dom).team.abbreviation;
+
+      if (etat === "post") {
+        await alertes(g, s, (notre > leur ? "✅ GAGNÉ — " : "❌ PERDU — ") + g.match + " (" + score + ")\n\nTon pari : " + s.pick + ".", "fin");
+        continue;
+      }
+      if (Date.now() - s.dernier < 10 * 60 * 1000) continue;
+
+      if (diff <= 0) {
+        if (periode >= 4 && restant <= 5 && Math.abs(diff) <= 3)
+          await alertes(g, s, "🚨 RETIRE MAINTENANT\n\n" + g.match + " (" + score + ") — serré, il reste " + restant + " min.\nTon pari : " + s.pick + ".", "serre");
+        else if (periode >= 3 && diff <= -12)
+          await alertes(g, s, "🚨 RETIRE — ça décroche\n\n" + g.match + " (" + score + "). Tu es à -" + Math.abs(diff) + ".\nTon pari : " + s.pick + ".", "ecart12");
+        else if (periode >= 2 && diff <= -10)
+          await alertes(g, s, "⚠️ L'écart se creuse\n\n" + g.match + " (" + score + "). Tu es à -" + Math.abs(diff) + ".\nTon pari : " + s.pick + ". Surveille, retire si ça empire.", "ecart10");
+        else if (periode >= 1 && diff <= -8)
+          await alertes(g, s, "⚠️ Mauvais départ\n\n" + g.match + " (" + score + ").\nTon pari : " + s.pick + ". Ce n'est pas encore perdu, mais l'écart est là.", "ecart8");
+      } else if (periode >= 3 && diff >= 12) {
+        await alertes(g, s, "✅ Avance confortable\n\n" + g.match + " (" + score + "). Tu peux sécuriser en retirant.\nTon pari : " + s.pick + ".", "avance");
+      }
+
+      // blessure en cours de match
+      const bl = await blessuresDe(g.espnId, g.espn);
+      const monEquipe = notreEstDom ? dom.team.displayName : ext.team.displayName;
+      (bl[monEquipe] || []).forEach(x => {
+        if (s.vus.includes(x)) return;
+        s.vus.push(x);
+        alertes(g, s, "🚨 BLESSURE DANS TON CAMP\n\n" + x + " — " + g.match + ".\nTon pari : " + s.pick + ". Vérifie la cote de retrait.", "blessure-" + x.split(" ")[0]);
+      });
+    }
+  }
+}
+
+// ===== L'ENVOI EN MORCEAUX =====
 async function sendLong(chatId, texte) {
   const LIMITE = 3800;
   let reste = texte;
@@ -167,14 +301,11 @@ async function sendLong(chatId, texte) {
   }
 }
 
-// ===== LES RÉPONSES DU JOUR : tous les matchs, toutes les équipes, tous les verdicts =====
+// ===== LES RÉPONSES DU JOUR =====
 function lesReponses() {
   let t = "📋 LES RÉPONSES DU JOUR — " + new Date().toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" }) + "\n";
   t += "📊 Tous les matchs d'AUJOURD'HUI · toutes les équipes · tous les verdicts\n";
-  if (!GAMES.length) {
-    t += "\n⏳ Chargement des matchs — réessaie dans quelques minutes.";
-    return t;
-  }
+  if (!GAMES.length) { t += "\n⏳ Chargement des matchs — réessaie dans quelques minutes."; return t; }
   GAMES.forEach(g => {
     t += "\n⚽ " + g.match + " (" + g.heure + ")\n";
     g.paris.forEach(p => {
@@ -194,7 +325,7 @@ function formatPicks() {
     const c = choixDuMatch(g);
     const tag = c.q === "bon" ? "✅" : "⚠️";
     const force = c.q === "bon" ? "BON PARI" : "PARI RISQUÉ";
-    t += tag + " " + g.match + " (" + g.heure + ")\n→ LE BOT CHOISIT : " + c.label + " — cote " + fc(c.cote) + "\n📖 " + force + " : " + c.t + "\n💰 Mise : " + (c.q === "bon" ? "2%" : "1%") + " du bankroll\n\n";
+    t += tag + " " + g.match + " (" + g.heure + ")\n→ LE BOT CHOISIT : " + c.label + " — cote " + fc(c.cote) + "\n📖 POURQUOI — " + force + " : " + c.t + "\n💰 Mise : " + (c.q === "bon" ? "2%" : "1%") + " du bankroll\n\n";
   });
   t += "🎯 PLAYER PROPS\n━━━━━━━━━━━━━\n";
   PROPS.forEach(p => t += "• " + p.joueur + " — " + p.prop + " (" + fc(p.cote) + ")\n📖 " + p.t + "\n\n");
@@ -210,6 +341,7 @@ function formatPicks() {
   NEWS.forEach(n => t += n.s + " — " + n.n + "\n→ " + n.i + "\n\n");
   t += "📱 LA VEILLÉ SOCIALE\n━━━━━━━━━━━━━\n";
   SOCIAL.forEach(s => t += s.s + " — " + s.n + "\n→ " + s.i + "\n\n");
+  t += "🚨 SUIVI EN DIRECT\n━━━━━━━━━━━━━\nPendant les matchs, tu reçois une alerte si l'écart se creuse, si c'est serré en fin de match, ou si un joueur de ton côté se blesse. Tu reçois aussi le résultat final.\n\n";
   t += "💼 RÈGLES DE BANKROLL\n━━━━━━━━━━━━━\n2% par pari sûr, 1% sur les risqués, JAMAIS plus de 5% au total.\n\nAucun pick n'est garanti — mais chaque choix est expliqué. 18+ · Misez responsable.";
   return t;
 }
@@ -218,7 +350,7 @@ function formatTeaser() {
   const meilleur = GAMES.map(g => ({ g, c: choixDuMatch(g) })).filter(x => x.c.q === "bon" && x.c.cote)[0];
   let t = "💰 CA$HLINE — LE PICK DU JOUR (APERÇU) 💰\n📅 " + new Date().toLocaleDateString("fr-CA") + "\n\n";
   if (meilleur) t += "🏆 " + meilleur.g.match + " → le bot choisit : " + meilleur.c.label + " — cote " + fc(meilleur.c.cote) + "\n📖 " + meilleur.c.t + "\n\n";
-  t += "👑 Les MEMBRES VIP reçoivent les choix du bot pour CHAQUE match, les props, les multis, les alertes temps réel pis le bilan du soir.\n📩 Pour rejoindre le VIP : écris au bot.\n\nAucun pick n'est garanti. 18+ · Misez responsable.";
+  t += "👑 Les MEMBRES VIP reçoivent les choix pour CHAQUE match, les absences, les alertes en direct pis le bilan du soir.\n📩 Pour rejoindre le VIP : écris au bot.\n\nAucun pick n'est garanti. 18+ · Misez responsable.";
   return t;
 }
 
@@ -252,8 +384,7 @@ app.post("/api/envoyer", async (req, res) => {
   res.json({ ok: true });
 });
 
-// ===== LES AUTOMATISMES — LE RYTHME DE TA JOURNÉE =====
-// 9h : l'analyse complète du matin
+// ===== LES AUTOMATISMES =====
 cron.schedule("0 9 * * *", async () => {
   await rafraichirTout();
   await sendLong(CANAL_VIP, formatPicks());
@@ -261,9 +392,8 @@ cron.schedule("0 9 * * *", async () => {
   marquerSlot();
 }, { timezone: "America/Toronto" });
 
-// 13h à 22h, CHAQUE HEURE : les réponses — verrouillé contre les doublons
 cron.schedule("0 13-22 * * *", async () => {
-  if (dejaEnvoye()) { console.log("⏭️ Envoi bloqué — créneau " + slotActuel() + " déjà diffusé"); return; }
+  if (dejaEnvoye()) { console.log("⏭️ Envoi bloqué — créneau " + slotActuel()); return; }
   await rafraichirTout();
   await sendLong(CANAL_VIP, lesReponses());
   await sendLong(CANAL, formatTeaser());
@@ -271,14 +401,15 @@ cron.schedule("0 13-22 * * *", async () => {
   console.log("✅ Diffusion du créneau " + slotActuel());
 }, { timezone: "America/Toronto" });
 
-// 22h30 : le bilan de fin de journée
 cron.schedule("30 22 * * *", () => {
   sendLong(CANAL_VIP, formatBilan());
   sendLong(CANAL, formatBilan());
   marquerSlot();
 }, { timezone: "America/Toronto" });
 
-// L'anti-veille : le serveur se ping lui-même chaque 10 minutes
+// Le suivi en direct — toutes les 3 minutes, n'envoie que des alertes
+setInterval(() => verifierEnDirect().catch(e => console.log("Direct:", e.message)), 3 * 60 * 1000);
+
 if (SITE_URL) setInterval(() => fetch(SITE_URL + "/api/ping").catch(() => {}), 600000);
 
 // ===== LE MESSAGER =====
@@ -288,7 +419,7 @@ bot.on("message", (msg) => {
     const t = msg.text;
 
     if (t.toLowerCase() === "/start") {
-      bot.sendMessage(msg.chat.id, "💰 Bienvenue au CA$HLINE\n\nChaque jour : les matchs d'AUJOURD'HUI seulement.\n🏆 9h : l'analyse complète\n📋 13h à 22h : les réponses à chaque heure\n🌙 22h30 : le bilan\n\n💼 2% par pari · jamais 5%+\nÉcris 'picks' pour les choix. 18+");
+      bot.sendMessage(msg.chat.id, "💰 Bienvenue au CA$HLINE\n\nChaque jour : les matchs d'AUJOURD'HUI seulement.\n🏆 9h : l'analyse complète avec les absences\n📋 13h à 22h : les réponses à chaque heure\n🚨 Pendant les matchs : alertes en direct\n🌙 22h30 : le bilan\n\n💼 2% par pari · jamais 5%+\nÉcris 'picks' pour les choix. 18+");
       return;
     }
 
@@ -302,6 +433,10 @@ bot.on("message", (msg) => {
       bot.sendMessage(msg.chat.id, "❌ Enregistré. Bilan : " + STATS.gagnes + "-" + STATS.perdus + " (" + Math.round(STATS.gagnes/tot*100) + "%)");
     } else if (t.toLowerCase().startsWith("#stats")) {
       bot.sendMessage(msg.chat.id, "📊 BILAN DU CLUB\n\n✅ " + STATS.gagnes + " gagnés\n❌ " + STATS.perdus + " perdus\n🎯 " + (STATS.gagnes + STATS.perdus ? Math.round(STATS.gagnes/(STATS.gagnes+STATS.perdus)*100) : 0) + "% de réussite");
+    } else if (t.toLowerCase().startsWith("#suivi")) {
+      const enc = GAMES.filter(g => g.etat === "in");
+      if (!enc.length) { bot.sendMessage(msg.chat.id, "Aucun match en cours."); return; }
+      bot.sendMessage(msg.chat.id, "📡 SUIVI\n\n" + enc.map(g => "• " + g.match + " — " + (SUIVI[g.espnId] ? SUIVI[g.espnId].pick : "?")).join("\n"));
     } else if (t.toLowerCase().startsWith("#alerte ")) {
       sendLong(CANAL_VIP, "🚨 ALERTE VIP 🚨\n\n" + t.replace(/^#alerte /i, "").trim() + "\n\n— Ca$hLine");
       bot.sendMessage(msg.chat.id, "✅ Alerte publiée dans le VIP.");
@@ -334,7 +469,7 @@ bot.on("message", (msg) => {
     } else {
       const v = verdictPourSimple(t);
       if (v) sendLong(msg.chat.id, v);
-      else bot.sendMessage(msg.chat.id, "💰 Ca$hLine\n\n'picks' — les choix du bot\n'#reponses' — les réponses de tous les matchs\n'#vip' — publie dans le VIP\n'#collecte 3 1 48 60' — retire maintenant?\n'#gagne' / '#perdu' / '#stats'\n🔮 Une équipe (ex: Lakers) — le verdict");
+      else bot.sendMessage(msg.chat.id, "💰 Ca$hLine\n\n'picks' — les choix du bot\n'#reponses' — les réponses de tous les matchs\n'#suivi' — les matchs en cours\n'#collecte 3 1 48 60' — retire maintenant?\n'#gagne' / '#perdu' / '#stats'\n🔮 Une équipe (ex: Lakers) — le verdict");
     }
   } catch (e) { console.log("Erreur message:", e.message); }
 });
@@ -345,7 +480,7 @@ function verdictPourSimple(texte) {
     const mots = g.match.toLowerCase().split(" vs ")[0];
     if (mots.length > 2 && t.includes(mots)) {
       const c = choixDuMatch(g);
-      return "🔮 VERDICT — " + g.match + " (" + g.heure + ")\n\n LE BOT CHOISIT : " + c.label + " — cote " + fc(c.cote) + "\n\n" + (c.q === "bon" ? "✅ BON PARI — " : "⚠️ PARI RISQUÉ — ") + c.t;
+      return "🔮 VERDICT — " + g.match + " (" + g.heure + ")\n\nLE BOT CHOISIT : " + c.label + " — cote " + fc(c.cote) + "\n\n" + (c.q === "bon" ? "✅ BON PARI — " : "⚠️ PARI RISQUÉ — ") + c.t;
     }
   }
   return null;
@@ -354,6 +489,6 @@ function verdictPourSimple(texte) {
 // ===== DÉMARRAGE — AUCUN ENVOI ICI =====
 (async () => {
   await rafraichirTout();
-  console.log("🤖 Ca$hLine en ligne — aucun envoi au démarrage · un seul envoi par heure, 13h-22h");
+  console.log("🤖 Ca$hLine en ligne — suivi en direct actif · aucun envoi au démarrage");
 })();
 app.listen(process.env.PORT || 3000, () => console.log("🌐 API en ligne"));
