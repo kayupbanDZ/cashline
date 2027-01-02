@@ -18,6 +18,20 @@ let STATS = { gagnes: 0, perdus: 0 };
 try { STATS = JSON.parse(fs.readFileSync("stats.json", "utf8")); } catch(e) {}
 function sauverStats() { try { fs.writeFileSync("stats.json", JSON.stringify(STATS)); } catch(e) {} }
 
+// ===== LE VERROU ANTI-DOUBLON : un seul envoi par créneau d'heure =====
+let slotEnvoye = "";
+try { slotEnvoye = fs.readFileSync("slot.txt", "utf8").trim(); } catch(e) {}
+function slotActuel() {
+  const d = new Date();
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Toronto" }) + "_" +
+         d.toLocaleTimeString("en-GB", { timeZone: "America/Toronto", hour: "2-digit" });
+}
+function dejaEnvoye() { return slotEnvoye === slotActuel(); }
+function marquerSlot() {
+  slotEnvoye = slotActuel();
+  try { fs.writeFileSync("slot.txt", slotEnvoye); } catch(e) {}
+}
+
 const LIGUES = [
   { sport:"Basketball", odds:"basketball_nba" },
   { sport:"Hockey", odds:"icehockey_nhl" },
@@ -231,8 +245,10 @@ app.get("/api/social", (req, res) => res.json(SOCIAL));
 app.get("/api/multis", (req, res) => res.json(MULTIS));
 app.get("/api/stats", (req, res) => res.json(STATS));
 app.get("/api/reponses", (req, res) => res.send(lesReponses()));
+app.get("/api/ping", (req, res) => res.send("pong"));
 app.post("/api/envoyer", async (req, res) => {
   await sendLong(CANAL_VIP, formatPicks());
+  marquerSlot();
   res.json({ ok: true });
 });
 
@@ -242,22 +258,28 @@ cron.schedule("0 9 * * *", async () => {
   await rafraichirTout();
   await sendLong(CANAL_VIP, formatPicks());
   await sendLong(CANAL, formatTeaser());
+  marquerSlot();
 }, { timezone: "America/Toronto" });
 
-// 13h à 22h, CHAQUE HEURE : les réponses de tous les matchs du jour
+// 13h à 22h, CHAQUE HEURE : les réponses — verrouillé contre les doublons
 cron.schedule("0 13-22 * * *", async () => {
+  if (dejaEnvoye()) { console.log("⏭️ Envoi bloqué — créneau " + slotActuel() + " déjà diffusé"); return; }
   await rafraichirTout();
   await sendLong(CANAL_VIP, lesReponses());
+  await sendLong(CANAL, formatTeaser());
+  marquerSlot();
+  console.log("✅ Diffusion du créneau " + slotActuel());
 }, { timezone: "America/Toronto" });
 
 // 22h30 : le bilan de fin de journée
 cron.schedule("30 22 * * *", () => {
   sendLong(CANAL_VIP, formatBilan());
   sendLong(CANAL, formatBilan());
+  marquerSlot();
 }, { timezone: "America/Toronto" });
 
 // L'anti-veille : le serveur se ping lui-même chaque 10 minutes
-if (SITE_URL) setInterval(() => fetch(SITE_URL).catch(() => {}), 600000);
+if (SITE_URL) setInterval(() => fetch(SITE_URL + "/api/ping").catch(() => {}), 600000);
 
 // ===== LE MESSAGER =====
 bot.on("message", (msg) => {
@@ -292,15 +314,18 @@ bot.on("message", (msg) => {
       bot.sendMessage(msg.chat.id, "📡 SIGNAL DE COLLECTE\n\n" + signalCollecte(n[0], n[1], n[2], n[3]) + "\n\n💡 Copie pis envoie à ton monde.");
     } else if (t.toLowerCase().startsWith("#bilan")) {
       sendLong(CANAL_VIP, formatBilan()); sendLong(CANAL, formatBilan());
+      marquerSlot();
       bot.sendMessage(msg.chat.id, "✅ Bilans publiés dans les deux canaux.");
     } else if (t.toLowerCase().startsWith("#vip")) {
       sendLong(CANAL_VIP, formatPicks());
+      marquerSlot();
       bot.sendMessage(msg.chat.id, "✅ Les choix du bot publiés dans le VIP.");
     } else if (t.toLowerCase().startsWith("#teaser")) {
       sendLong(CANAL, formatTeaser());
       bot.sendMessage(msg.chat.id, "✅ Aperçu publié dans le canal public.");
     } else if (t.toLowerCase().startsWith("#reponses")) {
       sendLong(CANAL_VIP, lesReponses());
+      marquerSlot();
       bot.sendMessage(msg.chat.id, "✅ Les réponses du jour publiées dans le VIP.");
     } else if (t.toLowerCase().includes("picks") || t.toLowerCase().includes("catalogue")) {
       sendLong(msg.chat.id, formatPicks());
@@ -326,11 +351,9 @@ function verdictPourSimple(texte) {
   return null;
 }
 
-// ===== DÉMARRAGE =====
+// ===== DÉMARRAGE — AUCUN ENVOI ICI =====
 (async () => {
   await rafraichirTout();
-  await sendLong(CANAL_VIP, formatPicks());
-  await sendLong(CANAL, formatTeaser());
-  console.log("🤖 Ca$hLine en ligne — AUJOURD'HUI SEULEMENT · réponses horaires 13h-22h");
+  console.log("🤖 Ca$hLine en ligne — aucun envoi au démarrage · un seul envoi par heure, 13h-22h");
 })();
 app.listen(process.env.PORT || 3000, () => console.log("🌐 API en ligne"));
